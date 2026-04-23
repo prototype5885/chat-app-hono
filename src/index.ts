@@ -314,7 +314,7 @@ app.get("/api/v1/server/:serverID", authUser, async (c) => {
   const row = q.get(serverID, userID) as any | null;
 
   if (!row) {
-    return c.text(`You don't own any server with ID '${serverID}'`, 403);
+    return c.text(`You don't own any server with ID ${serverID}`, 403);
   }
 
   return c.json(row);
@@ -546,7 +546,7 @@ app.delete(
     const row = q.get(channelID) as { server_id: string } | null;
 
     if (!row) {
-      throw `Row was '${typeof row}' while user ID '${userID}' was trying to delete channel ID '${channelID}'`;
+      throw `Row was ${typeof row} while user ID ${userID} was trying to delete channel ID ${channelID}`;
     }
 
     sessions.emit(row.server_id, {
@@ -651,7 +651,7 @@ app.patch(
 
     const row = q.get(message, messageID, userID) as any | null;
     if (!row) {
-      return c.text(`Not authorised to edit message ID '${messageID}'`, 403);
+      return c.text(`Not authorised to edit message ID ${messageID}`, 403);
     }
 
     sessions.emit(row.channel_id, {
@@ -676,7 +676,7 @@ app.delete("/api/v1/message/:messageID", authUser, async (c) => {
   const row = q.get(messageID, userID) as { channel_id: string } | null;
 
   if (!row) {
-    return c.text(`Not authorised to delete message ID '${messageID}'`, 403);
+    return c.text(`Not authorised to delete message ID ${messageID}`, 403);
   }
   const channelID = row.channel_id;
 

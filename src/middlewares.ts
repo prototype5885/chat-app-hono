@@ -80,7 +80,7 @@ export const isServerOwner = createMiddleware<{
   };
 
   if (!isOwner) {
-    return c.text(`You don't own server ID '${serverID}'`, 403);
+    return c.text(`You don't own server ID ${serverID}`, 403);
   }
 
   await next();
@@ -117,7 +117,7 @@ export const hasServerAccess = createMiddleware<{
   };
 
   if (!hasAccess) {
-    return c.text(`You have no access to server ID '${serverID}'`, 403);
+    return c.text(`You have no access to server ID ${serverID}`, 403);
   }
 
   await next();
@@ -154,7 +154,7 @@ export const isChannelOwner = createMiddleware<{
   };
 
   if (!isOwner) {
-    return c.text(`You don't own channel ID '${channelID}'`, 403);
+    return c.text(`You don't own channel ID ${channelID}`, 403);
   }
 
   await next();
@@ -196,7 +196,7 @@ export const hasChannelAccess = createMiddleware<{
   };
 
   if (!hasAccess) {
-    return c.text(`You have no access to channel ID '${channelID}'`, 403);
+    return c.text(`You have no access to channel ID ${channelID}`, 403);
   }
 
   await next();

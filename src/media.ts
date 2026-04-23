@@ -14,7 +14,7 @@ export function initMedia() {
       process.exit(1);
     }
     const ffmpegVersion = stdout.trim().split("\n")[0];
-    console.log(`Found FFmpeg version '${ffmpegVersion}'`);
+    console.log(`Found FFmpeg version ${ffmpegVersion}`);
   });
 }
 
@@ -54,7 +54,7 @@ export async function saveAvatar(file: File) {
   ]);
 
   if (exitCode !== 0) {
-    console.log(`Exit code: '${exitCode}'`);
+    console.log(`Exit code: ${exitCode}`);
     console.error(errorBytes.trim());
     throw new Error("Error saving uploaded avatar");
   }
@@ -102,14 +102,14 @@ export async function generateResizedAvatar(name: string, size: "80" | "96") {
   ]);
 
   if (exitCode !== 0) {
-    console.log(`Exit code: '${exitCode}'`);
+    console.log(`Exit code: ${exitCode}`);
     console.error(errorBytes.trim());
     throw new Error("Error generating resized avatar");
   }
 
   if (!existsSync(outputPath)) {
     throw new Error(
-      `Resized avatar in path '${outputPath}' was not found after generation`,
+      `Resized avatar in path ${outputPath} was not found after generation`,
     );
   }
 }

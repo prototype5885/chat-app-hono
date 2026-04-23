@@ -18,7 +18,7 @@ export const eventBus = new EventEmitter();
 function getSession(sessionID: string) {
   let session = sessions.get(sessionID);
   if (!session) {
-    throw `Session ID '${sessionID}' is supposed to be in sessions, but wasn't`;
+    throw `Session ID ${sessionID} is supposed to be in sessions, but wasn't`;
   }
   return session;
 }
@@ -26,9 +26,9 @@ function getSession(sessionID: string) {
 export function addSession(sessionID: string, userID: string) {
   let session = sessions.get(sessionID);
   if (session) {
-    throw `Session ID '${sessionID}' is already in sessions`;
+    throw `Session ID ${sessionID} is already in sessions`;
   }
-  // console.log(`Adding session ID '${sessionID}'`);
+  // console.log(`Adding session ID ${sessionID}`);
   sessions.set(sessionID, {
     userID: userID,
     serverID: undefined,
