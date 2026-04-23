@@ -29,6 +29,7 @@ import {
 import * as userCache from "./cache.js";
 import { generateResizedAvatar, initMedia, saveAvatar } from "./media.js";
 import { setJwtCookie } from "./helpers.js";
+import * as rl from "./ratelimiters.js";
 
 initMedia();
 initDatabase();
@@ -85,6 +86,7 @@ app.get("/api/v1/session", authUser, async (c) => {
 // register_user
 app.post(
   "/api/v1/user/register",
+  rl.registerLogin,
   zValidator(
     "form",
     z
@@ -120,6 +122,7 @@ app.post(
 // login_user
 app.post(
   "/api/v1/user/login",
+  rl.registerLogin,
   zValidator(
     "form",
     z.object({
@@ -235,7 +238,7 @@ app.patch(
 );
 
 // upload_user_avatar
-app.post("/api/v1/user/upload/avatar", authUser, async (c) => {
+app.post("/api/v1/user/upload/avatar", authUser, rl.uploadAvatar, async (c) => {
   const { userID } = c.var;
   const body = await c.req.parseBody();
   const file = body["file"];
@@ -275,6 +278,7 @@ app.post("/api/v1/user/upload/avatar", authUser, async (c) => {
 app.post(
   "/api/v1/server",
   authUser,
+  rl.createServer,
   zValidator(
     "json",
     z.object({
@@ -366,6 +370,7 @@ app.patch(
 app.post(
   "/api/v1/server/:serverID/upload/avatar",
   authUser,
+  rl.uploadAvatar,
   isServerOwner,
   async (c) => {
     const { serverID } = c.req.param();
@@ -437,6 +442,7 @@ app.delete("/api/v1/server/:serverID", authUser, isServerOwner, async (c) => {
 app.post(
   "/api/v1/server/:serverID/channel",
   authUser,
+  rl.createChannel,
   isServerOwner,
   zValidator(
     "json",
@@ -592,6 +598,7 @@ app.get(
 app.post(
   "/api/v1/channel/:channelID/message",
   authUser,
+  rl.chatMessage,
   hasChannelAccess,
   zValidator(
     "json",
@@ -636,6 +643,7 @@ app.post(
 app.patch(
   "/api/v1/message/:messageID",
   authUser,
+  rl.chatMessage,
   zValidator(
     "json",
     z.object({
@@ -668,29 +676,34 @@ app.patch(
 );
 
 // delete_message
-app.delete("/api/v1/message/:messageID", authUser, async (c) => {
-  const { userID } = c.var;
-  const { messageID } = c.req.param();
+app.delete(
+  "/api/v1/message/:messageID",
+  authUser,
+  rl.chatMessage,
+  async (c) => {
+    const { userID } = c.var;
+    const { messageID } = c.req.param();
 
-  const q = db.prepare(`
+    const q = db.prepare(`
     DELETE FROM messages 
     WHERE id = ? AND sender_id = ? 
     RETURNING channel_id
   `);
-  const row = q.get(messageID, userID) as { channel_id: string } | null;
+    const row = q.get(messageID, userID) as { channel_id: string } | null;
 
-  if (!row) {
-    return c.text(`Not authorised to delete message ID ${messageID}`, 403);
-  }
-  const channelID = row.channel_id;
+    if (!row) {
+      return c.text(`Not authorised to delete message ID ${messageID}`, 403);
+    }
+    const channelID = row.channel_id;
 
-  sessions.emit(channelID, {
-    event: "delete_message",
-    data: { id: messageID },
-  });
+    sessions.emit(channelID, {
+      event: "delete_message",
+      data: { id: messageID },
+    });
 
-  return c.body(null, 202);
-});
+    return c.body(null, 202);
+  },
+);
 
 // get_messages
 app.get(
