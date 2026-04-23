@@ -1,3 +1,4 @@
+import { LRUCache } from "lru-cache";
 import { db } from "./database.js";
 
 interface UserCache {
@@ -6,7 +7,7 @@ interface UserCache {
   banned: number;
 }
 
-const userCache = new Map<string, UserCache>();
+const userCache = new LRUCache<string, UserCache>({ max: 1000 });
 
 function getFromDatabase(userID: string) {
   const row = db
