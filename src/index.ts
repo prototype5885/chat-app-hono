@@ -3,6 +3,8 @@ import { readFile } from "fs/promises";
 import { Hono } from "hono";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
+import { bodyLimit } from "hono/body-limit";
+import { compress } from "hono/compress";
 import { randomBytes } from "crypto";
 import * as argon2 from "argon2";
 import { streamSSE } from "hono/streaming";
@@ -37,6 +39,8 @@ export const app = new Hono<{ Bindings: { server: any } }>();
 app.use(poweredBy());
 app.use(logger());
 app.use(timeout(10_000));
+app.use(bodyLimit({ maxSize: 20 * 1024 * 1024 })); // limit body size to 20 mb
+app.use(compress());
 
 // endpoints
 app.get("/api/v1/test", (c) => {
