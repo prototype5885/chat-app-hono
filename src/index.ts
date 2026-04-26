@@ -115,7 +115,7 @@ app.post(
       }
       throw e;
     }
-    return c.redirect("/login.html", 303);
+    return c.body(null, 200);
   },
 );
 
@@ -148,7 +148,7 @@ app.post(
 
     await setJwtCookie(c, row.id);
 
-    return c.redirect("/", 303);
+    return c.body(null, 200);
   },
 );
 
