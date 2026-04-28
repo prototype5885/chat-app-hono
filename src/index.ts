@@ -140,7 +140,7 @@ app.post(
 
     const row = db
       .prepare("SELECT id, password FROM users WHERE username = ?")
-      .get(username) as userRow | null;
+      .get(username) as unknown as userRow | null;
     if (!row) return c.text("Bad login", 401);
 
     const isMatch = await argon2.verify(row.password, password);
@@ -210,12 +210,17 @@ app.patch(
     const { userID } = c.var;
     const data = c.req.valid("form");
 
-    db.transaction(() => {
+    try {
+      db.exec("BEGIN");
       if (data.display_name) {
-        const q1 = db.prepare("UPDATE users SET display_name = ? WHERE id = ?");
-        q1.run(data.display_name, userID);
+        const q = db.prepare("UPDATE users SET display_name = ? WHERE id = ?");
+        q.run(data.display_name, userID);
       }
-    })();
+      db.exec("COMMIT");
+    } catch (err) {
+      db.exec("ROLLBACK");
+      throw err;
+    }
 
     if (data.display_name) {
       userCache.set(userID, data.display_name, null, null);
@@ -292,19 +297,27 @@ app.post(
     const serverID = ulid();
     const channelID = ulid();
 
-    db.transaction(() => {
-      const q1 = db.prepare(`
-        INSERT INTO servers (id, owner_id, name) 
-        VALUES (?, ?, ?)
-      `);
-      q1.run(serverID, userID, name);
-
-      const q2 = db.prepare(`
-        INSERT INTO channels (id, server_id, name) 
-        VALUES (?, ?, ?)
-      `);
-      q2.run(channelID, serverID, "Default channel");
-    })();
+    try {
+      db.exec("BEGIN");
+      {
+        const q = db.prepare(`
+          INSERT INTO servers (id, owner_id, name) 
+          VALUES (?, ?, ?)
+        `);
+        q.run(serverID, userID, name);
+      }
+      {
+        const q = db.prepare(`
+          INSERT INTO channels (id, server_id, name) 
+          VALUES (?, ?, ?)
+        `);
+        q.run(channelID, serverID, "Default channel");
+      }
+      db.exec("COMMIT");
+    } catch (err) {
+      db.exec("ROLLBACK");
+      throw err;
+    }
 
     const q = db.prepare("SELECT * FROM servers WHERE id = ?");
     const row = q.get(serverID);
@@ -344,7 +357,8 @@ app.patch(
     const { userID } = c.var;
     const { name } = c.req.valid("form");
 
-    db.transaction(() => {
+    try {
+      db.exec("BEGIN");
       if (name) {
         const q = db.prepare(`
           UPDATE servers SET name = ? 
@@ -352,7 +366,11 @@ app.patch(
         `);
         q.run(name, serverID, userID);
       }
-    })();
+      db.exec("COMMIT");
+    } catch (err) {
+      db.exec("ROLLBACK");
+      throw err;
+    }
 
     const q = db.prepare("SELECT * FROM servers WHERE id = ?");
     const row = q.get(serverID) as any;
@@ -501,12 +519,17 @@ app.patch(
     const { channelID } = c.req.param();
     const data = c.req.valid("form");
 
-    db.transaction(() => {
+    try {
+      db.exec("BEGIN");
       if (data.name) {
-        const q1 = db.prepare("UPDATE channels SET name = ? WHERE id = ?");
-        q1.run(data.name, channelID);
+        const q = db.prepare("UPDATE channels SET name = ? WHERE id = ?");
+        q.run(data.name, channelID);
       }
-    })();
+      db.exec("COMMIT");
+    } catch (err) {
+      db.exec("ROLLBACK");
+      throw err;
+    }
 
     const q = db.prepare("SELECT * FROM channels WHERE id = ?");
     const row = q.get(channelID) as any;

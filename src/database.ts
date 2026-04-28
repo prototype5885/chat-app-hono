@@ -1,9 +1,9 @@
-import Database from "better-sqlite3";
+import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 import * as s from "./schemas.js";
 
 mkdirSync("database", { recursive: true });
-export const db = new Database("database/database.db");
+export const db = new DatabaseSync("database/database.db");
 
 export function initDatabase() {
   db.exec("PRAGMA journal_mode = WAL");
