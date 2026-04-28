@@ -6,9 +6,9 @@ mkdirSync("database", { recursive: true });
 export const db = new Database("database/database.db");
 
 export function initDatabase() {
-  db.pragma("journal_mode = WAL");
-  db.pragma("synchronous = NORMAL");
-  db.pragma("foreign_keys = ON");
+  db.exec("PRAGMA journal_mode = WAL");
+  db.exec("PRAGMA synchronous = NORMAL");
+  db.exec("PRAGMA foreign_keys = ON");
   db.exec(`
     CREATE TABLE IF NOT EXISTS users (
         id CHAR(26) PRIMARY KEY,
