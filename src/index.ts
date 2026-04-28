@@ -41,7 +41,7 @@ app.use(poweredBy());
 app.use(logger());
 app.use(timeout(10_000));
 app.use(bodyLimit({ maxSize: 20 * 1024 * 1024 })); // limit body size to 20 mb
-app.use(compress());
+// app.use(compress());
 
 // endpoints
 app.get("/api/v1/test", (c) => {
