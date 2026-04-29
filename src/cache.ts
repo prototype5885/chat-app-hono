@@ -12,7 +12,7 @@ const userCache = new LRUCache<string, UserCache>({ max: 1000 });
 function getFromDatabase(userID: string) {
   const row = db
     .prepare("SELECT display_name, picture, banned FROM users WHERE id = ?")
-    .get(userID) as UserCache | null;
+    .get(userID) as unknown as UserCache | null;
 
   if (!row) {
     userCache.delete(userID);

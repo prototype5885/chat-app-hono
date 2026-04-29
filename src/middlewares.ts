@@ -75,7 +75,7 @@ export const isServerOwner = createMiddleware<{
     ) as result
   `);
 
-  const { result: isOwner } = q.get(serverID, userID) as {
+  const { result: isOwner } = q.get(serverID, userID) as unknown as {
     result: boolean;
   };
 
@@ -112,7 +112,10 @@ export const hasServerAccess = createMiddleware<{
     ) as result
   `);
 
-  const { result: hasAccess } = q.get({ s_id: serverID, u_id: userID }) as {
+  const { result: hasAccess } = q.get({
+    s_id: serverID,
+    u_id: userID,
+  }) as unknown as {
     result: boolean;
   };
 
@@ -149,7 +152,7 @@ export const isChannelOwner = createMiddleware<{
     ) as result
   `);
 
-  const { result: isOwner } = q.get(channelID, userID) as {
+  const { result: isOwner } = q.get(channelID, userID) as unknown as {
     result: boolean;
   };
 
@@ -191,7 +194,7 @@ export const hasChannelAccess = createMiddleware<{
   const { result: hasAccess } = q.get({
     c_id: channelID,
     u_id: userID,
-  }) as {
+  }) as unknown as {
     result: boolean;
   };
 
