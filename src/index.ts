@@ -27,11 +27,10 @@ import {
   isServerOwner,
 } from "./middlewares.js";
 import * as userCache from "./cache.js";
-import { generateResizedAvatar, initMedia, saveAvatar } from "./media.js";
+import { generateResizedAvatar, saveAvatar } from "./media.js";
 import { setJwtCookie } from "./helpers.js";
 import * as rl from "./ratelimiters.js";
 
-initMedia();
 initDatabase();
 
 export const app = new Hono<{ Bindings: { server: any } }>();

@@ -1,63 +1,24 @@
 import { createHash } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
-import { existsSync } from "node:fs";
-import { execFile, spawn } from "node:child_process";
-import { PATH_AVATARS } from "./constants.js";
 import { join } from "node:path";
-import { buffer, text } from "node:stream/consumers";
-import { once } from "node:events";
-
-export function initMedia() {
-  execFile("ffmpeg", ["-version"], (error, stdout, stderr) => {
-    if (error) {
-      console.error(`FFmpeg was not found: ${error.message}`);
-      process.exit(1);
-    }
-    const ffmpegVersion = stdout.trim().split("\n")[0];
-    console.log(`Found FFmpeg version ${ffmpegVersion}`);
-  });
-}
+import sharp from "sharp";
+import { PATH_AVATARS } from "./constants.js";
 
 export async function saveAvatar(file: File) {
   const fileBuffer = Buffer.from(await file.arrayBuffer());
 
-  const proc = spawn(
-    "ffmpeg",
-    [
-      "-threads",
-      "1",
-      "-hide_banner",
-      "-i",
-      "-",
-      "-vf",
-      "crop='min(iw,ih):min(iw,ih)',scale=256:256:flags=lanczos,format=rgb24",
-      "-q:v",
-      "75",
-      "-compression_level",
-      "6",
-      "-f",
-      "webp",
-      "-",
-    ],
-    {
-      stdio: ["pipe", "pipe", "pipe"],
-    },
-  );
-
-  proc.stdin.write(fileBuffer);
-  proc.stdin.end();
-
-  const [imgBytes, errorBytes, [exitCode]] = await Promise.all([
-    buffer(proc.stdout),
-    text(proc.stderr),
-    once(proc, "close"),
-  ]);
-
-  if (exitCode !== 0) {
-    console.log(`Exit code: ${exitCode}`);
-    console.error(errorBytes.trim());
-    throw new Error("Error saving uploaded avatar");
-  }
+  const imgBytes = await sharp(fileBuffer)
+    .resize(256, 256, {
+      fit: "cover",
+      position: "centre",
+      kernel: "lanczos3",
+    })
+    .removeAlpha()
+    .webp({
+      quality: 75,
+      effort: 6,
+    })
+    .toBuffer();
 
   const fileHash = createHash("sha256")
     .update(new Uint8Array(imgBytes))
@@ -71,45 +32,21 @@ export async function saveAvatar(file: File) {
 }
 
 export async function generateResizedAvatar(name: string, size: "80" | "96") {
-  await mkdir(`${PATH_AVATARS}/${size}`, { recursive: true });
-  const outputPath = `${PATH_AVATARS}/${size}/${name}`;
+  const targetPathDir = join(PATH_AVATARS, size); // example: /public/avatars/96
+  await mkdir(targetPathDir, { recursive: true });
+  const outputPath = join(targetPathDir, name);
 
-  const proc = spawn(
-    "ffmpeg",
-    [
-      "-threads",
-      "1",
-      "-hide_banner",
-      "-y",
-      "-i",
-      `${PATH_AVATARS}/${name}`,
-      "-vf",
-      `scale=${size}:${size}:flags=lanczos`,
-      "-q:v",
-      "75",
-      "-compression_level",
-      "6",
-      outputPath,
-    ],
-    {
-      stdio: ["ignore", "ignore", "pipe"],
-    },
-  );
+  const inputPath = join(PATH_AVATARS, name);
+  const targetSize = parseInt(size, 10);
 
-  const [errorBytes, [exitCode]] = await Promise.all([
-    text(proc.stderr),
-    once(proc, "close"),
-  ]);
-
-  if (exitCode !== 0) {
-    console.log(`Exit code: ${exitCode}`);
-    console.error(errorBytes.trim());
-    throw new Error("Error generating resized avatar");
-  }
-
-  if (!existsSync(outputPath)) {
-    throw new Error(
-      `Resized avatar in path ${outputPath} was not found after generation`,
-    );
-  }
+  await sharp(inputPath)
+    .resize(targetSize, targetSize, {
+      kernel: "lanczos3",
+    })
+    .removeAlpha()
+    .webp({
+      quality: 75,
+      effort: 6,
+    })
+    .toFile(outputPath);
 }
