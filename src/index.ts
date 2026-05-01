@@ -44,7 +44,7 @@ if (!env.success) {
   console.log(
     "You can use the following randomly generated hexadecimal string by adding it to the .env file",
   );
-  console.log(`---\n${randomBytes(32).toString("hex")}\n---`);
+  console.log(`---\nJWT_SECRET=${randomBytes(32).toString("hex")}\n---`);
   process.exit(1);
 }
 export const { JWT_SECRET } = env.data;
