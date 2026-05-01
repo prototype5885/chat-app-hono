@@ -1,6 +1,6 @@
 import type { Context } from "hono";
 import { setCookie } from "hono/cookie";
-import { JWT_SECRET } from "./env.js";
+import { JWT_SECRET } from "./index.js";
 import { sign } from "hono/jwt";
 import { COOKIE_LIFETIME } from "./constants.js";
 

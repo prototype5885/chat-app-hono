@@ -4,17 +4,16 @@ import { verify } from "hono/jwt";
 import { z } from "zod";
 import { type JWTPayload } from "hono/utils/jwt/types";
 import { db } from "./database.js";
-import { JWT_SECRET } from "./env.js";
+import { JWT_SECRET } from "./index.js";
 import * as userCache from "./cache.js";
 import { COOKIE_LIFETIME } from "./constants.js";
 import { setJwtCookie } from "./helpers.js";
 import { LRUCache } from "lru-cache/raw";
 
-
 const jwtCache = new LRUCache<string, JWTPayload>({
   max: 1000,
-  ttl: 1000 * 60 // 1 min
-})
+  ttl: 1000 * 60, // 1 min
+});
 
 export const authUser = createMiddleware<{
   Variables: {
@@ -26,12 +25,12 @@ export const authUser = createMiddleware<{
 
   let payload: JWTPayload;
   try {
-    const result = jwtCache.get(token)
+    const result = jwtCache.get(token);
     if (result) {
-      payload = result
+      payload = result;
     } else {
       payload = await verify(token, JWT_SECRET, "HS256");
-      jwtCache.set(token, payload)
+      jwtCache.set(token, payload);
     }
   } catch (err: any) {
     deleteCookie(c, "token");

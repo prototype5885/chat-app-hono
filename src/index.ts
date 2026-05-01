@@ -30,9 +30,27 @@ import * as userCache from "./cache.js";
 import { generateResizedAvatar, saveAvatar } from "./media.js";
 import { setJwtCookie } from "./helpers.js";
 import * as rl from "./ratelimiters.js";
+import "dotenv/config";
 
+// env
+const envSchema = z.object({
+  JWT_SECRET: z.string().min(64, `JWT secret should be at least 64 characters`),
+});
+
+const env = envSchema.safeParse(process.env);
+if (!env.success) {
+  console.error(env.error.issues);
+  console.log("JWT_SECRET environment variable is missing or too short");
+  console.log(
+    "You can use the following randomly generated hexadecimal string by adding it to the .env file",
+  );
+  console.log(`---\n${randomBytes(32).toString("hex")}\n---`);
+  process.exit(1);
+}
+export const { JWT_SECRET } = env.data;
+
+// start server
 initDatabase();
-
 export const app = new Hono<{ Bindings: { server: any } }>();
 
 // middlewares
