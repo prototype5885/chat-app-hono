@@ -8,6 +8,13 @@ import { JWT_SECRET } from "./env.js";
 import * as userCache from "./cache.js";
 import { COOKIE_LIFETIME } from "./constants.js";
 import { setJwtCookie } from "./helpers.js";
+import { LRUCache } from "lru-cache/raw";
+
+
+const jwtCache = new LRUCache<string, JWTPayload>({
+  max: 1000,
+  ttl: 1000 * 60 // 1 min
+})
 
 export const authUser = createMiddleware<{
   Variables: {
@@ -19,7 +26,13 @@ export const authUser = createMiddleware<{
 
   let payload: JWTPayload;
   try {
-    payload = await verify(token, JWT_SECRET, "HS256");
+    const result = jwtCache.get(token)
+    if (result) {
+      payload = result
+    } else {
+      payload = await verify(token, JWT_SECRET, "HS256");
+      jwtCache.set(token, payload)
+    }
   } catch (err: any) {
     deleteCookie(c, "token");
     return c.text(err.name, 401);
