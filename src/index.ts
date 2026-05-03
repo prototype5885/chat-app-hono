@@ -51,7 +51,7 @@ export const { JWT_SECRET } = env.data;
 
 // start server
 initDatabase();
-export const app = new Hono<{ Bindings: { server: any } }>();
+export const app = new Hono();
 
 // middlewares
 app.use(poweredBy());
