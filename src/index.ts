@@ -1,5 +1,6 @@
 import { existsSync } from "fs";
 import { readFile } from "fs/promises";
+import { join } from "path";
 import { Hono } from "hono";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
@@ -12,7 +13,7 @@ import { deleteCookie } from "hono/cookie";
 import { logger } from "hono/logger";
 import { poweredBy } from "hono/powered-by";
 import { timeout } from "hono/timeout";
-import { PATH_AVATARS } from "./constants.js";
+import { MAX_ATTACHMENT_COUNT, PATH_AVATARS } from "./constants.js";
 import { zValidator } from "@hono/zod-validator";
 import * as s from "./schemas.js";
 import * as sessions from "./sessions.js";
@@ -28,6 +29,7 @@ import {
 } from "./middlewares.js";
 import * as userCache from "./cache.js";
 import { generateResizedAvatar, saveAvatar } from "./media.js";
+import { getAttachmentFolder, saveAttachment } from "./attachments.js";
 import { setJwtCookie } from "./helpers.js";
 import * as rl from "./ratelimiters.js";
 import "dotenv/config";
@@ -641,7 +643,7 @@ app.post(
   rl.chatMessage,
   hasChannelAccess,
   zValidator(
-    "json",
+    "form",
     z.object({
       message: s.MessageSchema,
     }),
@@ -649,25 +651,70 @@ app.post(
   async (c) => {
     const { userID } = c.var;
     const { channelID } = c.req.param();
-    const { message } = c.req.valid("json");
+    const { message } = c.req.valid("form");
+
+    const body = await c.req.parseBody({ all: true });
+    const value = body["files"];
+
+    const files = Array.isArray(value)
+      ? value.filter((item): item is File => item instanceof File)
+      : value instanceof File
+        ? [value]
+        : [];
+
+    if (files.length > MAX_ATTACHMENT_COUNT) {
+      return c.body(
+        `You can't upload more than ${MAX_ATTACHMENT_COUNT} attachments in a message`,
+        400,
+      );
+    }
+
+    const attachments = [];
+    for (const file of files) {
+      const fileName = await saveAttachment(file);
+      attachments.push({ name: file.name, file: fileName });
+    }
+
+    const attachmentsCount = attachments.length > 0 ? attachments.length : null;
 
     const messageID = ulid();
 
-    const q = db.prepare(`
-      INSERT INTO messages (id, sender_id, channel_id, message) 
-      VALUES (?, ?, ?, ?)
-    `);
-    q.run(messageID, userID, channelID, message);
+    try {
+      db.exec("BEGIN");
+      {
+        const q = db.prepare(`
+          INSERT INTO messages (id, sender_id, channel_id, message, attachment_count) 
+          VALUES (?, ?, ?, ?, ?)
+        `);
+        q.run(messageID, userID, channelID, message, attachmentsCount);
+      }
+      {
+        if (attachmentsCount) {
+          const q = db.prepare(`
+            INSERT INTO attachments (message_id, channel_id, name, file)
+            VALUES (?, ?, ?, ?)
+          `);
+          for (const attachment of attachments) {
+            q.run(messageID, channelID, attachment.name, attachment.file);
+          }
+        }
+      }
+      db.exec("COMMIT");
+    } catch (err) {
+      db.exec("ROLLBACK");
+      throw err;
+    }
 
     const { display_name, picture } = userCache.get(userID);
 
-    const data = {
+    const data: s.MessageResponse = {
       id: messageID,
       sender_id: userID,
       channel_id: channelID,
       message: message,
       display_name: display_name,
       picture: picture,
+      attachments: attachmentsCount !== null ? attachments : undefined,
     };
 
     sessions.emit(channelID, {
@@ -793,6 +840,18 @@ app.get(
       rows = q.all({ c_id: channelID, limit: limit });
     }
 
+    const messages = rows as s.MessageResponse[];
+
+    const attachmentQuery = db.prepare(
+      "SELECT name, file FROM attachments WHERE message_id = ?",
+    );
+    messages.forEach((message) => {
+      if (message.attachment_count) {
+        const rows = attachmentQuery.all(message.id);
+        message.attachments = rows as unknown as s.Attachment[];
+      }
+    });
+
     // subscribe for events if has session id in header and not the first request
     const sessionID = c.req.header("Session-Id");
     if (sessionID && !messageID) {
@@ -900,6 +959,59 @@ app.get(
     return new Response(data, { headers });
   },
 );
+
+// get_attachment
+app.get(
+  "/attachments/:fileName{[a-f0-9]{64}\..+}",
+  authUser,
+  serveStatic({
+    root: "./",
+    rewriteRequestPath: (path) => {
+      const fileName = path.split("/").pop()!;
+      return "/" + join(getAttachmentFolder(fileName), fileName);
+    },
+    onFound: (_path, c) => {
+      c.header("Cache-Control", "public, max-age=2592000, immutable");
+    },
+  }),
+);
+// app.get("/attachments/:fileName{[a-f0-9]{64}\..+}", authUser, async (c) => {
+//   const { fileName } = c.req.param();
+//   const filePath = join(getAttachmentFolder(fileName), fileName);
+
+//   const MIME_TYPES: Record<string, string> = {
+//     jpg: "image/jpeg",
+//     jpeg: "image/jpeg",
+//     png: "image/png",
+//     gif: "image/gif",
+//     webp: "image/webp",
+//     mp4: "video/mp4",
+//     webm: "video/webm",
+//     ogg: "video/ogg",
+//   };
+
+//   const ext = fileName.split(".").pop()?.toLowerCase();
+//   const contentType = (ext && MIME_TYPES[ext]) || "application/octet-stream";
+
+//   try {
+//     const { size } = await stat(filePath);
+//     const stream = createReadStream(filePath);
+
+//     return new Response(Readable.toWeb(stream) as unknown as BodyInit, {
+//       headers: {
+//         "Content-Type": contentType,
+//         "Content-Length": size.toString(),
+//         "Cache-Control": "public, max-age=2592000, immutable",
+//       },
+//     });
+//   } catch (err: any) {
+//     if (err.code === "ENOENT") {
+//       return c.notFound();
+//     } else {
+//       throw err;
+//     }
+//   }
+// });
 
 // app.use("/*", serveStatic({ root: "./public" }));
 

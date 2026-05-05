@@ -45,9 +45,19 @@ export function initDatabase() {
         sender_id CHAR(26) NOT NULL,
         channel_id CHAR(26) NOT NULL,
         message VARCHAR(${s.MessageSchema.maxLength}) NOT NULL,
-        attachments TEXT DEFAULT NULL,
-        edited TEXT DEFAULT NULL,
+        attachment_count SMALLINT,
+        edited TEXT,
         FOREIGN KEY (sender_id) REFERENCES users (id) ON DELETE CASCADE,
+        FOREIGN KEY (channel_id) REFERENCES channels (id) ON DELETE CASCADE
+    );
+`);
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS attachments (
+        message_id CHAR(26) NOT NULL,
+        channel_id CHAR(26) NOT NULL,
+        name TEXT NOT NULL,
+        file TEXT NOT NULL,
+        FOREIGN KEY (message_id) REFERENCES messages (id) ON DELETE CASCADE,
         FOREIGN KEY (channel_id) REFERENCES channels (id) ON DELETE CASCADE
     );
 `);
