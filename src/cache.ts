@@ -1,55 +1,66 @@
 import { LRUCache } from "lru-cache";
 import { db } from "./database.js";
 
-interface UserCache {
+interface UserData {
   display_name: string;
   picture: string;
-  banned: number;
+  banned: boolean;
 }
 
-const userCache = new LRUCache<string, UserCache>({ max: 1000 });
+export class UserCache {
+  private static readonly cache = new LRUCache<string, UserCache>({
+    max: 1000,
+  });
 
-function getFromDatabase(userID: string) {
-  const row = db
-    .prepare("SELECT display_name, picture, banned FROM users WHERE id = ?")
-    .get(userID) as unknown as UserCache | null;
+  public display_name: string;
+  public picture: string;
+  public banned: boolean;
 
-  if (!row) {
-    userCache.delete(userID);
-    throw new Error("getUserData db returned null");
+  constructor({ display_name, picture, banned }: UserData) {
+    this.display_name = display_name;
+    this.picture = picture;
+    this.banned = banned;
   }
 
-  return row;
-}
+  private static getFromDatabase(userID: string): UserCache {
+    const row = db
+      .prepare("SELECT display_name, picture, banned FROM users WHERE id = ?")
+      .get(userID) as any;
 
-export function get(userID: string) {
-  if (!userCache.has(userID)) {
-    userCache.set(userID, getFromDatabase(userID));
+    if (!row) {
+      throw new Error("User doesn't exist in db");
+    }
+
+    return new UserCache({
+      display_name: row["display_name"],
+      picture: row["picture"],
+      banned: row["banned"] === 1 || row["banned"] === "true" ? true : false,
+    });
   }
-  return userCache.get(userID)!;
-}
 
-export function set(
-  userID: string,
-  displayName: string | null,
-  picture: string | null,
-  banned: number | null,
-) {
-  const cache = userCache.get(userID);
-  if (cache) {
-    if (displayName) {
-      cache.display_name = displayName;
+  static get(userID: string): UserCache {
+    if (!this.cache.has(userID)) {
+      const user = this.getFromDatabase(userID);
+      this.cache.set(userID, user);
     }
-    if (picture) {
-      cache.picture = picture;
-    }
-    if (banned) {
-      cache.banned = banned;
-    }
-    userCache.set(userID, cache);
+    return this.cache.get(userID)!;
   }
-}
 
-export function del(userID: string) {
-  userCache.delete(userID);
+  static set(
+    userID: string,
+    display_name?: string,
+    picture?: string,
+    banned?: boolean,
+  ): void {
+    const cachedUser = this.cache.get(userID);
+    if (cachedUser) {
+      if (display_name !== undefined) cachedUser.display_name = display_name;
+      if (picture !== undefined) cachedUser.picture = picture;
+      if (banned !== undefined) cachedUser.banned = banned;
+    }
+  }
+
+  static del(userID: string): void {
+    this.cache.delete(userID);
+  }
 }

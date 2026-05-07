@@ -5,7 +5,7 @@ import { z } from "zod";
 import { type JWTPayload } from "hono/utils/jwt/types";
 import { db } from "./database.js";
 import { JWT_SECRET } from "./index.js";
-import * as userCache from "./cache.js";
+import { UserCache } from "./cache.js";
 import { COOKIE_LIFETIME } from "./constants.js";
 import { setJwtCookie } from "./helpers.js";
 import { LRUCache } from "lru-cache/raw";
@@ -44,7 +44,7 @@ export const authUser = createMiddleware<{
   }
 
   try {
-    const { banned } = userCache.get(userID);
+    const { banned } = UserCache.get(userID);
     if (banned) {
       return c.text("User is banned", 401);
     }

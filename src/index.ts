@@ -27,7 +27,7 @@ import {
   isChannelOwner,
   isServerOwner,
 } from "./middlewares.js";
-import * as userCache from "./cache.js";
+import { UserCache } from "./cache.js";
 import { generateResizedAvatar, saveAvatar } from "./media.js";
 import { getAttachmentFolder, saveAttachment } from "./attachments.js";
 import { setJwtCookie } from "./helpers.js";
@@ -184,7 +184,7 @@ app.delete("/api/v1/user/delete", authUser, async (c) => {
   const q = db.prepare("DELETE FROM users WHERE id = ?");
   q.run(userID);
 
-  userCache.del(userID);
+  UserCache.del(userID);
 
   return c.body(null, 204);
 });
@@ -242,7 +242,7 @@ app.patch(
     }
 
     if (data.display_name) {
-      userCache.set(userID, data.display_name, null, null);
+      UserCache.set(userID, data.display_name, undefined, undefined);
     }
 
     const responseData = { ...data, id: userID };
@@ -277,7 +277,7 @@ app.post("/api/v1/user/upload/avatar", authUser, rl.uploadAvatar, async (c) => {
     const q = db.prepare("UPDATE users SET picture = ? WHERE id = ?");
     q.run(fileName, userID);
 
-    userCache.set(userID, null, fileName, null);
+    UserCache.set(userID, undefined, fileName, undefined);
 
     const data = { id: userID, picture: fileName };
 
@@ -705,7 +705,7 @@ app.post(
       throw err;
     }
 
-    const { display_name, picture } = userCache.get(userID);
+    const { display_name, picture } = UserCache.get(userID);
 
     const data: s.MessageResponse = {
       id: messageID,
@@ -875,7 +875,7 @@ app.post(
 
     let data;
     if (value === "start") {
-      const { display_name } = userCache.get(userID);
+      const { display_name } = UserCache.get(userID);
       data = { action: "start", id: userID, display_name: display_name };
     } else {
       data = { action: "stop", id: userID };
