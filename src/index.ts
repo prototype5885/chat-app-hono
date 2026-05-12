@@ -858,7 +858,7 @@ app.get(
       sessions.setChannel(sessionID, channelID);
     }
 
-    return c.json(rows);
+    return c.json(messages);
   },
 );
 
