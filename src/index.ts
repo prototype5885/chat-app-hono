@@ -36,20 +36,12 @@ import "dotenv/config";
 
 // env
 const envSchema = z.object({
-  JWT_SECRET: z.string().min(64, `JWT secret should be at least 64 characters`),
+  ADDRESS: z.string().default("127.0.0.1"),
+  PORT: z.coerce.number().default(8000),
+  JWT_SECRET: z.string().min(64),
 });
 
-const env = envSchema.safeParse(process.env);
-if (!env.success) {
-  console.error(env.error.issues);
-  console.log("JWT_SECRET environment variable is missing or too short");
-  console.log(
-    "You can use the following randomly generated hexadecimal string by adding it to the .env file",
-  );
-  console.log(`---\nJWT_SECRET=${randomBytes(32).toString("hex")}\n---`);
-  process.exit(1);
-}
-export const { JWT_SECRET } = env.data;
+export const env = envSchema.parse(process.env);
 
 // start server
 initDatabase();
@@ -1026,8 +1018,10 @@ process.on("SIGTERM", () => {
   process.exit();
 });
 
+console.log(`Hosting server on http://${env.ADDRESS}:${env.PORT}`);
+
 serve({
-  hostname: "127.0.0.1",
-  port: 8000,
+  hostname: env.ADDRESS,
+  port: env.PORT,
   fetch: app.fetch,
 });

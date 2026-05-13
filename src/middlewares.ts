@@ -4,7 +4,7 @@ import { verify } from "hono/jwt";
 import { z } from "zod";
 import { type JWTPayload } from "hono/utils/jwt/types";
 import { db } from "./database.js";
-import { JWT_SECRET } from "./index.js";
+import { env } from "./index.js";
 import { UserCache } from "./cache.js";
 import { COOKIE_LIFETIME } from "./constants.js";
 import { setJwtCookie } from "./helpers.js";
@@ -29,7 +29,7 @@ export const authUser = createMiddleware<{
     if (result) {
       payload = result;
     } else {
-      payload = await verify(token, JWT_SECRET, "HS256");
+      payload = await verify(token, env.JWT_SECRET, "HS256");
       jwtCache.set(token, payload);
     }
   } catch (err: any) {

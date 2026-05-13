@@ -1,6 +1,6 @@
 import type { Context } from "hono";
 import { setCookie } from "hono/cookie";
-import { JWT_SECRET } from "./index.js";
+import { env } from "./index.js";
 import { sign } from "hono/jwt";
 import { COOKIE_LIFETIME } from "./constants.js";
 
@@ -12,7 +12,7 @@ export async function setJwtCookie(c: Context, userID: string) {
       user_id: userID,
       exp: Date.now() / 1000 + age,
     },
-    JWT_SECRET,
+    env.JWT_SECRET,
     "HS256",
   );
 
