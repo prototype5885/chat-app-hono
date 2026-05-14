@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { Buffer } from "node:buffer";
 import sharp from "sharp";
 import { PATH_AVATARS } from "./constants.ts";
 

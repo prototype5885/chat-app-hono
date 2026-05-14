@@ -1,7 +1,8 @@
-import { createHash } from "crypto";
-import { join } from "path";
+import { createHash } from "node:crypto";
+import { join } from "node:path";
+import { mkdir, writeFile } from "node:fs/promises";
+import { Buffer } from "node:buffer";
 import { PATH_ATTACHMENTS } from "./constants.ts";
-import { mkdir, writeFile } from "fs/promises";
 
 export function getAttachmentFolder(fileName: string): string {
   const shard = fileName.substring(0, 2);
