@@ -3,11 +3,11 @@ import { createMiddleware } from "hono/factory";
 import { verify } from "hono/jwt";
 import { z } from "zod";
 import { type JWTPayload } from "hono/utils/jwt/types";
-import { db } from "./database.js";
-import { env } from "./index.js";
-import { UserCache } from "./cache.js";
-import { COOKIE_LIFETIME } from "./constants.js";
-import { setJwtCookie } from "./helpers.js";
+import { db } from "./database.ts";
+import { env } from "./index.ts";
+import { UserCache } from "./cache.ts";
+import { COOKIE_LIFETIME } from "./constants.ts";
+import { setJwtCookie } from "./helpers.ts";
 import { LRUCache } from "lru-cache/raw";
 
 const jwtCache = new LRUCache<string, JWTPayload>({

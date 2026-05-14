@@ -1,5 +1,5 @@
 import { LRUCache } from "lru-cache";
-import { db } from "./database.js";
+import { db } from "./database.ts";
 
 interface UserData {
   display_name: string;

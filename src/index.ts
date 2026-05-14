@@ -13,11 +13,11 @@ import { deleteCookie } from "hono/cookie";
 import { logger } from "hono/logger";
 import { poweredBy } from "hono/powered-by";
 import { timeout } from "hono/timeout";
-import { MAX_ATTACHMENT_COUNT, PATH_AVATARS } from "./constants.js";
+import { MAX_ATTACHMENT_COUNT, PATH_AVATARS } from "./constants.ts";
 import { zValidator } from "@hono/zod-validator";
-import * as s from "./schemas.js";
-import * as sessions from "./sessions.js";
-import { db, initDatabase } from "./database.js";
+import * as s from "./schemas.ts";
+import * as sessions from "./sessions.ts";
+import { db, initDatabase } from "./database.ts";
 import { ulid } from "ulid";
 import { z } from "zod";
 import {
@@ -26,12 +26,12 @@ import {
   hasServerAccess,
   isChannelOwner,
   isServerOwner,
-} from "./middlewares.js";
-import { UserCache } from "./cache.js";
-import { generateResizedAvatar, saveAvatar } from "./media.js";
-import { getAttachmentFolder, saveAttachment } from "./attachments.js";
-import { setJwtCookie } from "./helpers.js";
-import * as rl from "./ratelimiters.js";
+} from "./middlewares.ts";
+import { UserCache } from "./cache.ts";
+import { generateResizedAvatar, saveAvatar } from "./media.ts";
+import { getAttachmentFolder, saveAttachment } from "./attachments.ts";
+import { setJwtCookie } from "./helpers.ts";
+import * as rl from "./ratelimiters.ts";
 import "dotenv/config";
 
 // env

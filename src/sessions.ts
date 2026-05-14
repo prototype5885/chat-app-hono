@@ -1,6 +1,6 @@
 import { EventEmitter } from "events";
-import { LocalPubSub } from "./subscriptions.js";
-import { db } from "./database.js";
+import { LocalPubSub } from "./subscriptions.ts";
+import { db } from "./database.ts";
 
 interface Session {
   userID: string;

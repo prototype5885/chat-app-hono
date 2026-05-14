@@ -1,8 +1,8 @@
 import type { Context } from "hono";
 import { setCookie } from "hono/cookie";
-import { env } from "./index.js";
+import { env } from "./index.ts";
 import { sign } from "hono/jwt";
-import { COOKIE_LIFETIME } from "./constants.js";
+import { COOKIE_LIFETIME } from "./constants.ts";
 
 export async function setJwtCookie(c: Context, userID: string) {
   const age = 60 * 60 * 24 * COOKIE_LIFETIME;

@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import sharp from "sharp";
-import { PATH_AVATARS } from "./constants.js";
+import { PATH_AVATARS } from "./constants.ts";
 
 export async function saveAvatar(file: File) {
   const fileBuffer = Buffer.from(await file.arrayBuffer());

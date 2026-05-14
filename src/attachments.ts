@@ -1,6 +1,6 @@
 import { createHash } from "crypto";
 import { join } from "path";
-import { PATH_ATTACHMENTS } from "./constants.js";
+import { PATH_ATTACHMENTS } from "./constants.ts";
 import { mkdir, writeFile } from "fs/promises";
 
 export function getAttachmentFolder(fileName: string): string {
