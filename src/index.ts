@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
+import process from "node:process";
 import { Hono } from "hono";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
@@ -64,7 +65,7 @@ app.get("/api/v1/test_auth", authUser, (c) => {
   return c.text(`Hello ${userID}!`);
 });
 
-app.get("/api/v1/session", authUser, async (c) => {
+app.get("/api/v1/session", authUser, (c) => {
   const { userID } = c.var;
   const sessionID = randomBytes(16).toString("hex");
 
@@ -170,7 +171,7 @@ app.get("/api/v1/user/logout", (c) => {
 });
 
 // delete_user
-app.delete("/api/v1/user/delete", authUser, async (c) => {
+app.delete("/api/v1/user/delete", authUser, (c) => {
   const { userID } = c.var;
 
   const q = db.prepare("DELETE FROM users WHERE id = ?");
@@ -182,13 +183,13 @@ app.delete("/api/v1/user/delete", authUser, async (c) => {
 });
 
 // get_user_id
-app.get("/api/v1/user_id", authUser, async (c) => {
+app.get("/api/v1/user_id", authUser, (c) => {
   const { userID } = c.var;
   return c.text(userID);
 });
 
 // get_user_info
-app.get("/api/v1/user", authUser, async (c) => {
+app.get("/api/v1/user", authUser, (c) => {
   const { userID } = c.var;
 
   const q = db.prepare(`
@@ -217,7 +218,7 @@ app.patch(
       display_name: s.DisplayNameSchema.optional(),
     }),
   ),
-  async (c) => {
+  (c) => {
     const { userID } = c.var;
     const data = c.req.valid("form");
 
@@ -301,7 +302,7 @@ app.post(
       name: s.ServerNameSchema,
     }),
   ),
-  async (c) => {
+  (c) => {
     const { userID } = c.var;
     const { name } = c.req.valid("json");
 
@@ -338,7 +339,7 @@ app.post(
 );
 
 // get_server_info
-app.get("/api/v1/server/:serverID", authUser, async (c) => {
+app.get("/api/v1/server/:serverID", authUser, (c) => {
   const { serverID } = c.req.param();
   const { userID } = c.var;
 
@@ -363,7 +364,7 @@ app.patch(
       name: s.ServerNameSchema.optional(),
     }),
   ),
-  async (c) => {
+  (c) => {
     const { serverID } = c.req.param();
     const { userID } = c.var;
     const { name } = c.req.valid("form");
@@ -415,7 +416,7 @@ app.post(
     let fileName = "";
     try {
       fileName = await saveAvatar(file);
-    } catch (e) {
+    } catch {
       return c.text("Failed to process avatar", 500);
     }
 
@@ -435,7 +436,7 @@ app.post(
 );
 
 // get_servers
-app.get("/api/v1/servers", authUser, async (c) => {
+app.get("/api/v1/servers", authUser, (c) => {
   const { userID } = c.var;
 
   const q = db.prepare(`
@@ -451,7 +452,7 @@ app.get("/api/v1/servers", authUser, async (c) => {
 });
 
 // delete_server
-app.delete("/api/v1/server/:serverID", authUser, isServerOwner, async (c) => {
+app.delete("/api/v1/server/:serverID", authUser, isServerOwner, (c) => {
   const { userID } = c.var;
   const { serverID } = c.req.param();
 
@@ -479,7 +480,7 @@ app.post(
       name: s.ChannelNameSchema,
     }),
   ),
-  async (c) => {
+  (c) => {
     const { serverID } = c.req.param();
     const data = c.req.valid("json");
     const channelID = ulid();
@@ -506,7 +507,7 @@ app.post(
 );
 
 // get_channel_info
-app.get("/api/v1/channel/:channelID", authUser, isChannelOwner, async (c) => {
+app.get("/api/v1/channel/:channelID", authUser, isChannelOwner, (c) => {
   const { channelID } = c.req.param();
 
   const q = db.prepare("SELECT * FROM channels WHERE id = ?");
@@ -526,7 +527,7 @@ app.patch(
       name: s.ChannelNameSchema.optional(),
     }),
   ),
-  async (c) => {
+  (c) => {
     const { channelID } = c.req.param();
     const data = c.req.valid("form");
 
@@ -555,62 +556,48 @@ app.patch(
 );
 
 // get_channels
-app.get(
-  "/api/v1/server/:serverID/channels",
-  authUser,
-  hasServerAccess,
-  async (c) => {
-    const { serverID } = c.req.param();
+app.get("/api/v1/server/:serverID/channels", authUser, hasServerAccess, (c) => {
+  const { serverID } = c.req.param();
 
-    const q = db.prepare("SELECT * FROM channels WHERE server_id = ?");
-    const rows = q.all(serverID);
+  const q = db.prepare("SELECT * FROM channels WHERE server_id = ?");
+  const rows = q.all(serverID);
 
-    const sessionID = c.req.header("Session-Id");
-    if (sessionID) {
-      sessions.setServer(sessionID, serverID);
-    }
+  const sessionID = c.req.header("Session-Id");
+  if (sessionID) {
+    sessions.setServer(sessionID, serverID);
+  }
 
-    return c.json(rows);
-  },
-);
+  return c.json(rows);
+});
 
 // delete_channel
-app.delete(
-  "/api/v1/channel/:channelID",
-  authUser,
-  isChannelOwner,
-  async (c) => {
-    const { userID } = c.var;
-    const { channelID } = c.req.param();
+app.delete("/api/v1/channel/:channelID", authUser, isChannelOwner, (c) => {
+  const { userID } = c.var;
+  const { channelID } = c.req.param();
 
-    const q = db.prepare(`
+  const q = db.prepare(`
       DELETE FROM channels WHERE id = ? 
       RETURNING server_id
     `);
-    const row = q.get(channelID) as { server_id: string } | null;
+  const row = q.get(channelID) as { server_id: string } | null;
 
-    if (!row) {
-      throw `Row was ${typeof row} while user ID ${userID} was trying to delete channel ID ${channelID}`;
-    }
+  if (!row) {
+    throw `Row was ${typeof row} while user ID ${userID} was trying to delete channel ID ${channelID}`;
+  }
 
-    sessions.emit(row.server_id, {
-      event: "delete_channel",
-      data: { id: channelID },
-    });
+  sessions.emit(row.server_id, {
+    event: "delete_channel",
+    data: { id: channelID },
+  });
 
-    return c.body(null, 202);
-  },
-);
+  return c.body(null, 202);
+});
 
 // get_members
-app.get(
-  "/api/v1/server/:serverID/members",
-  authUser,
-  hasServerAccess,
-  async (c) => {
-    const { serverID } = c.req.param();
+app.get("/api/v1/server/:serverID/members", authUser, hasServerAccess, (c) => {
+  const { serverID } = c.req.param();
 
-    const q = db.prepare(`
+  const q = db.prepare(`
       SELECT u.id, u.username, u.display_name, u.picture, u.custom_status
       FROM users u JOIN servers s ON s.owner_id = u.id WHERE s.id = :s_id
       UNION
@@ -618,15 +605,14 @@ app.get(
       FROM users u JOIN server_members sm ON sm.member_id = u.id WHERE sm.server_id = :s_id
     `);
 
-    const rows = q.all({ s_id: serverID }) as any[];
+  const rows = q.all({ s_id: serverID }) as any[];
 
-    for (const row of rows) {
-      row["online"] = sessions.isOnline(row["id"]);
-    }
+  for (const row of rows) {
+    row["online"] = sessions.isOnline(row["id"]);
+  }
 
-    return c.json(rows);
-  },
-);
+  return c.json(rows);
+});
 
 // create_message
 app.post(
@@ -729,7 +715,7 @@ app.patch(
       message: s.MessageSchema,
     }),
   ),
-  async (c) => {
+  (c) => {
     const { userID } = c.var;
     const { messageID } = c.req.param();
     const { message } = c.req.valid("json");
@@ -755,34 +741,29 @@ app.patch(
 );
 
 // delete_message
-app.delete(
-  "/api/v1/message/:messageID",
-  authUser,
-  rl.chatMessage,
-  async (c) => {
-    const { userID } = c.var;
-    const { messageID } = c.req.param();
+app.delete("/api/v1/message/:messageID", authUser, rl.chatMessage, (c) => {
+  const { userID } = c.var;
+  const { messageID } = c.req.param();
 
-    const q = db.prepare(`
+  const q = db.prepare(`
     DELETE FROM messages 
     WHERE id = ? AND sender_id = ? 
     RETURNING channel_id
   `);
-    const row = q.get(messageID, userID) as { channel_id: string } | null;
+  const row = q.get(messageID, userID) as { channel_id: string } | null;
 
-    if (!row) {
-      return c.text(`Not authorised to delete message ID ${messageID}`, 403);
-    }
-    const channelID = row.channel_id;
+  if (!row) {
+    return c.text(`Not authorised to delete message ID ${messageID}`, 403);
+  }
+  const channelID = row.channel_id;
 
-    sessions.emit(channelID, {
-      event: "delete_message",
-      data: { id: messageID },
-    });
+  sessions.emit(channelID, {
+    event: "delete_message",
+    data: { id: messageID },
+  });
 
-    return c.body(null, 202);
-  },
-);
+  return c.body(null, 202);
+});
 
 // get_messages
 app.get(
@@ -796,7 +777,7 @@ app.get(
       direction: z.enum(["before", "after"]).optional(),
     }),
   ),
-  async (c) => {
+  (c) => {
     const { channelID } = c.req.param();
     const { messageID, direction } = c.req.valid("query");
 
@@ -860,7 +841,7 @@ app.post(
   authUser,
   hasChannelAccess,
   zValidator("param", z.object({ value: z.enum(["start", "stop"]) })),
-  async (c) => {
+  (c) => {
     const { userID } = c.var;
     const channelID = c.req.param("channelID");
     const { value } = c.req.valid("param");

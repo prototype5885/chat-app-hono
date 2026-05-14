@@ -16,7 +16,7 @@ const onlineTracker = new Map<string, Set<string>>();
 export const eventBus = new EventEmitter();
 
 function getSession(sessionID: string) {
-  let session = sessions.get(sessionID);
+  const session = sessions.get(sessionID);
   if (!session) {
     throw `Session ID ${sessionID} is supposed to be in sessions, but wasn't`;
   }
@@ -24,8 +24,7 @@ function getSession(sessionID: string) {
 }
 
 export function addSession(sessionID: string, userID: string) {
-  let session = sessions.get(sessionID);
-  if (session) {
+  if (sessions.get(sessionID)) {
     throw `Session ID ${sessionID} is already in sessions`;
   }
   // console.log(`Adding session ID ${sessionID}`);
@@ -41,7 +40,7 @@ export function addSession(sessionID: string, userID: string) {
 }
 
 export function setServer(sessionID: string, serverID: string) {
-  let session = getSession(sessionID);
+  const session = getSession(sessionID);
 
   if (session.serverID) {
     pubsub.unsubscribe(sessionID, session.serverID);
@@ -53,7 +52,7 @@ export function setServer(sessionID: string, serverID: string) {
 }
 
 export function setChannel(sessionID: string, channelID: string) {
-  let session = getSession(sessionID);
+  const session = getSession(sessionID);
 
   if (session.channelID) {
     pubsub.unsubscribe(sessionID, session.channelID);

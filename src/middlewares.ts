@@ -32,9 +32,9 @@ export const authUser = createMiddleware<{
       payload = await verify(token, env.JWT_SECRET, "HS256");
       jwtCache.set(token, payload);
     }
-  } catch (err: any) {
+  } catch {
     deleteCookie(c, "token");
-    return c.text(err.name, 401);
+    return c.text("Invalid JWT", 401);
   }
 
   const userID = payload["user_id"];
