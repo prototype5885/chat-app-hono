@@ -7,11 +7,9 @@ import { Hono } from "hono";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { bodyLimit } from "hono/body-limit";
-import { compress } from "hono/compress";
 import * as argon2 from "argon2";
 import { streamSSE } from "hono/streaming";
 import { deleteCookie } from "hono/cookie";
-import { logger } from "hono/logger";
 import { poweredBy } from "hono/powered-by";
 import { timeout } from "hono/timeout";
 import { MAX_ATTACHMENT_COUNT, PATH_AVATARS } from "./constants.ts";
@@ -40,6 +38,7 @@ const envSchema = z.object({
   ADDRESS: z.string().default("127.0.0.1"),
   PORT: z.coerce.number().default(8000),
   JWT_SECRET: z.string().min(64),
+  PRINT_REQUESTS: z.stringbool(),
 });
 
 export const env = envSchema.parse(process.env);
@@ -50,10 +49,12 @@ export const app = new Hono();
 
 // middlewares
 app.use(poweredBy());
-app.use(logger());
 app.use(timeout(10_000));
 app.use(bodyLimit({ maxSize: 20 * 1024 * 1024 })); // limit body size to 20 mb
-// app.use(compress());
+if (env.PRINT_REQUESTS) {
+  const { logger } = await import("hono/logger");
+  app.use(logger());
+}
 
 // endpoints
 app.get("/api/v1/test", (c) => {
@@ -117,7 +118,7 @@ app.post(
     const hashedPassword = await argon2.hash(password);
     try {
       const q = db.prepare(`
-        INSERT INTO users (id, username, display_name, password) 
+        INSERT INTO users (id, username, display_name, password)
         VALUES (?, ?, ?, ?)
       `);
       q.run(ulid(), username, username, hashedPassword);
@@ -193,8 +194,8 @@ app.get("/api/v1/user", authUser, (c) => {
   const { userID } = c.var;
 
   const q = db.prepare(`
-    SELECT id, username, display_name, picture, custom_status 
-    FROM users 
+    SELECT id, username, display_name, picture, custom_status
+    FROM users
     WHERE id = ?
   `);
   const row = q.get(userID) as any;
@@ -313,14 +314,14 @@ app.post(
       db.exec("BEGIN");
       {
         const q = db.prepare(`
-          INSERT INTO servers (id, owner_id, name) 
+          INSERT INTO servers (id, owner_id, name)
           VALUES (?, ?, ?)
         `);
         q.run(serverID, userID, name);
       }
       {
         const q = db.prepare(`
-          INSERT INTO channels (id, server_id, name) 
+          INSERT INTO channels (id, server_id, name)
           VALUES (?, ?, ?)
         `);
         q.run(channelID, serverID, "Default channel");
@@ -373,7 +374,7 @@ app.patch(
       db.exec("BEGIN");
       if (name) {
         const q = db.prepare(`
-          UPDATE servers SET name = ? 
+          UPDATE servers SET name = ?
           WHERE id = ? AND owner_id = ?
         `);
         q.run(name, serverID, userID);
@@ -421,7 +422,7 @@ app.post(
     }
 
     const q = db.prepare(`
-      UPDATE servers SET picture = ? 
+      UPDATE servers SET picture = ?
       WHERE id = ? AND owner_id = ? RETURNING *
     `);
     const row = q.get(fileName, serverID, userID);
@@ -486,7 +487,7 @@ app.post(
     const channelID = ulid();
 
     const q = db.prepare(`
-      INSERT INTO channels (id, server_id, name) 
+      INSERT INTO channels (id, server_id, name)
       VALUES (?, ?, ?)
     `);
     q.run(channelID, serverID, data.name);
@@ -576,7 +577,7 @@ app.delete("/api/v1/channel/:channelID", authUser, isChannelOwner, (c) => {
   const { channelID } = c.req.param();
 
   const q = db.prepare(`
-      DELETE FROM channels WHERE id = ? 
+      DELETE FROM channels WHERE id = ?
       RETURNING server_id
     `);
   const row = q.get(channelID) as { server_id: string } | null;
@@ -661,7 +662,7 @@ app.post(
       db.exec("BEGIN");
       {
         const q = db.prepare(`
-          INSERT INTO messages (id, sender_id, channel_id, message, attachment_count) 
+          INSERT INTO messages (id, sender_id, channel_id, message, attachment_count)
           VALUES (?, ?, ?, ?, ?)
         `);
         q.run(messageID, userID, channelID, message, attachmentsCount);
@@ -746,8 +747,8 @@ app.delete("/api/v1/message/:messageID", authUser, rl.chatMessage, (c) => {
   const { messageID } = c.req.param();
 
   const q = db.prepare(`
-    DELETE FROM messages 
-    WHERE id = ? AND sender_id = ? 
+    DELETE FROM messages
+    WHERE id = ? AND sender_id = ?
     RETURNING channel_id
   `);
   const row = q.get(messageID, userID) as { channel_id: string } | null;
