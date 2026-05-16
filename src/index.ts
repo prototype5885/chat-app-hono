@@ -950,6 +950,14 @@ app.get(
   }),
 );
 
+app.get(
+  "/svelte/*",
+  serveStatic({
+    root: "./public/svelte/dist",
+    rewriteRequestPath: (path) => path.replace(/^\/svelte/, ""),
+  }),
+);
+
 console.log(`Hosting server on http://${env.ADDRESS}:${env.PORT}`);
 
 serve({
