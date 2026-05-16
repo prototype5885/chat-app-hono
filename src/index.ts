@@ -949,56 +949,6 @@ app.get(
     },
   }),
 );
-// app.get("/attachments/:fileName{[a-f0-9]{64}\..+}", authUser, async (c) => {
-//   const { fileName } = c.req.param();
-//   const filePath = join(getAttachmentFolder(fileName), fileName);
-
-//   const MIME_TYPES: Record<string, string> = {
-//     jpg: "image/jpeg",
-//     jpeg: "image/jpeg",
-//     png: "image/png",
-//     gif: "image/gif",
-//     webp: "image/webp",
-//     mp4: "video/mp4",
-//     webm: "video/webm",
-//     ogg: "video/ogg",
-//   };
-
-//   const ext = fileName.split(".").pop()?.toLowerCase();
-//   const contentType = (ext && MIME_TYPES[ext]) || "application/octet-stream";
-
-//   try {
-//     const { size } = await stat(filePath);
-//     const stream = createReadStream(filePath);
-
-//     return new Response(Readable.toWeb(stream) as unknown as BodyInit, {
-//       headers: {
-//         "Content-Type": contentType,
-//         "Content-Length": size.toString(),
-//         "Cache-Control": "public, max-age=2592000, immutable",
-//       },
-//     });
-//   } catch (err: any) {
-//     if (err.code === "ENOENT") {
-//       return c.notFound();
-//     } else {
-//       throw err;
-//     }
-//   }
-// });
-
-// app.use("/*", serveStatic({ root: "./public" }));
-
-process.on("SIGINT", () => {
-  console.log(`\n'SIGINT received, exiting...`);
-  db.close();
-  process.exit();
-});
-process.on("SIGTERM", () => {
-  console.log(`\n'SIGTERM received, exiting...`);
-  db.close();
-  process.exit();
-});
 
 console.log(`Hosting server on http://${env.ADDRESS}:${env.PORT}`);
 
@@ -1007,3 +957,15 @@ serve({
   port: env.PORT,
   fetch: app.fetch,
 });
+
+// handling shutdown
+const handleShutdown = (signal: string) => {
+  console.warn(`\nReceived signal ${signal}`);
+  console.log("Closing database...");
+  db.close();
+  console.log("Exiting...");
+  process.exit(0);
+};
+
+process.on("SIGINT", () => handleShutdown("SIGINT"));
+process.on("SIGTERM", () => handleShutdown("SIGTERM"));
