@@ -8,12 +8,6 @@ import { env } from "./index.ts";
 import { UserCache } from "./cache.ts";
 import { COOKIE_LIFETIME } from "./constants.ts";
 import { setJwtCookie } from "./helpers.ts";
-import { LRUCache } from "lru-cache/raw";
-
-const jwtCache = new LRUCache<string, JWTPayload>({
-  max: 1000,
-  ttl: 1000 * 60, // 1 min
-});
 
 export const authUser = createMiddleware<{
   Variables: {
@@ -25,13 +19,7 @@ export const authUser = createMiddleware<{
 
   let payload: JWTPayload;
   try {
-    const result = jwtCache.get(token);
-    if (result) {
-      payload = result;
-    } else {
-      payload = await verify(token, env.JWT_SECRET, "HS256");
-      jwtCache.set(token, payload);
-    }
+    payload = await verify(token, env.JWT_SECRET, "HS256");
   } catch {
     deleteCookie(c, "token");
     return c.text("Invalid JWT", 401);
