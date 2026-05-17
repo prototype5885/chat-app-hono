@@ -590,13 +590,14 @@ app.delete("/api/v1/channel/:channelID", authUser, isChannelOwner, (c) => {
       DELETE FROM channels WHERE id = ?
       RETURNING server_id
     `);
-  const row = q.get(channelID) as { server_id: string } | null;
+  const row = q.get(channelID) as any;
 
   if (!row) {
     throw `Row was ${typeof row} while user ID ${userID} was trying to delete channel ID ${channelID}`;
   }
 
-  sessions.emit(row.server_id, {
+  const serverID = z.ulid().parse(row["server_id"]);
+  sessions.emit(serverID, {
     event: "delete_channel",
     data: { id: channelID },
   });
