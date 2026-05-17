@@ -63,3 +63,8 @@ export const UserEditResponseSchema = z.object({
   id: z.ulid(),
   display_name: DisplayNameSchema.optional(),
 });
+
+export const UserAvatarResponseSchema = z.object({
+  id: z.ulid(),
+  picture: z.string().nullable(),
+});

@@ -276,7 +276,10 @@ app.post("/api/v1/user/upload/avatar", authUser, rl.uploadAvatar, async (c) => {
 
     UserCache.set(userID, undefined, fileName, undefined);
 
-    const data = { id: userID, picture: fileName };
+    const data = s.UserAvatarResponseSchema.parse({
+      id: userID,
+      picture: fileName,
+    });
 
     sessions.emit(userID, {
       event: "self_user_info",
