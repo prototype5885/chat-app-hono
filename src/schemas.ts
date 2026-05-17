@@ -11,7 +11,6 @@ export const ChannelNameSchema = z.string().trim().min(1).max(32);
 
 export const MessageTextSchema = z.string().trim().min(1).max(4096);
 export const PictureSchema = z.string().nullable();
-export const EditedSchema = z.string().nullable().optional();
 export const BannedSchema = z.coerce.boolean();
 
 export const ServerSchema = z.object({
@@ -29,17 +28,23 @@ export const ChannelSchema = z.object({
   name: ChannelNameSchema,
 });
 
+export const MessageSchema = z.object({
+  id: z.ulid(),
+  sender_id: z.ulid(),
+  channel_id: z.ulid(),
+  message: MessageTextSchema,
+  attachment_count: z.number().nullable().optional(),
+  edited: z.string().nullable().optional(),
+});
+
 export const AttachmentSchema = z.object({
   name: z.string(),
   file: z.string(),
 });
 
-export const MessageResponseSchema = z.object({
-  id: z.ulid(),
-  sender_id: z.ulid(),
-  channel_id: z.ulid(),
-  message: MessageTextSchema,
-  edited: EditedSchema,
+export const MessageResponseSchema = MessageSchema.omit({
+  attachment_count: true,
+}).extend({
   display_name: DisplayNameSchema,
   picture: PictureSchema,
   attachments: z.array(AttachmentSchema).nullable().optional(),
