@@ -496,11 +496,11 @@ app.post(
     `);
     q.run(channelID, serverID, data.name);
 
-    const channel = {
+    const channel = s.ChannelSchema.parse({
       id: channelID,
       server_id: serverID,
       name: data.name,
-    };
+    });
 
     sessions.emit(serverID, {
       event: "create_channel",
@@ -518,7 +518,8 @@ app.get("/api/v1/channel/:channelID", authUser, isChannelOwner, (c) => {
   const q = db.prepare("SELECT * FROM channels WHERE id = ?");
   const row = q.get(channelID);
 
-  return c.json(row);
+  const channel = s.ChannelSchema.parse(row);
+  return c.json(channel);
 });
 
 // update_channel_info
@@ -551,12 +552,14 @@ app.patch(
     const q = db.prepare("SELECT * FROM channels WHERE id = ?");
     const row = q.get(channelID) as any;
 
+    const channel = s.ChannelSchema.parse(row);
+
     sessions.emit(row.server_id, {
       event: "modify_channel",
-      data: row,
+      data: channel,
     });
 
-    return c.json(row);
+    return c.json(channel);
   },
 );
 
@@ -572,7 +575,8 @@ app.get("/api/v1/server/:serverID/channels", authUser, hasServerAccess, (c) => {
     sessions.setServer(sessionID, serverID);
   }
 
-  return c.json(rows);
+  const channels = z.array(s.ChannelSchema).parse(rows);
+  return c.json(channels);
 });
 
 // delete_channel

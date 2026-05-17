@@ -23,6 +23,12 @@ export const ServerSchema = z.object({
   roles: z.string().nullable(),
 });
 
+export const ChannelSchema = z.object({
+  id: z.ulid(),
+  server_id: z.ulid(),
+  name: ChannelNameSchema,
+});
+
 export const AttachmentSchema = z.object({
   name: z.string(),
   file: z.string(),
