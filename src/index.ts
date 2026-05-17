@@ -741,7 +741,7 @@ app.patch(
     const q = db.prepare(`
       UPDATE messages SET message = ?, edited = CURRENT_TIMESTAMP
       WHERE id = ? AND sender_id = ?
-      RETURNING *
+      RETURNING id, sender_id, channel_id, message, edited
     `);
 
     const row = q.get(message, messageID, userID) as any | null;
@@ -749,9 +749,10 @@ app.patch(
       return c.text(`Not authorised to edit message ID ${messageID}`, 403);
     }
 
-    sessions.emit(row.channel_id, {
+    const messageRes = s.MessageSchema.parse(row);
+    sessions.emit(messageRes.channel_id, {
       event: "edit_message",
-      data: row,
+      data: messageRes,
     });
 
     return c.body(null, 202);
