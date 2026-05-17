@@ -176,12 +176,8 @@ app.get("/api/v1/user/logout", (c) => {
 // delete_user
 app.delete("/api/v1/user/delete", authUser, (c) => {
   const { userID } = c.var;
-
-  const q = db.prepare("DELETE FROM users WHERE id = ?");
-  q.run(userID);
-
+  db.prepare("DELETE FROM users WHERE id = ?").run(userID);
   UserCache.del(userID);
-
   return c.body(null, 204);
 });
 
