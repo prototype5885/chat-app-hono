@@ -1,7 +1,6 @@
 import { LRUCache } from "lru-cache";
 import { db } from "./database.ts";
 import * as s from "./schemas.ts";
-import z from "zod";
 
 interface UserData {
   display_name: string;
