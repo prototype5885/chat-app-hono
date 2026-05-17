@@ -556,7 +556,7 @@ app.patch(
 
     const channel = s.ChannelSchema.parse(row);
 
-    sessions.emit(row.server_id, {
+    sessions.emit(channel.server_id, {
       event: "modify_channel",
       data: channel,
     });
