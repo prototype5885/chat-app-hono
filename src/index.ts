@@ -436,9 +436,10 @@ app.post(
     `);
     const row = q.get(fileName, serverID, userID);
 
+    const server = s.ServerSchema.parse(row);
     sessions.emitToServerList(serverID, {
       event: "server_info",
-      data: row,
+      data: server,
     });
 
     return c.text(fileName);
