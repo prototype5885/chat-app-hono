@@ -769,13 +769,13 @@ app.delete("/api/v1/message/:messageID", authUser, rl.chatMessage, (c) => {
     WHERE id = ? AND sender_id = ?
     RETURNING channel_id
   `);
-  const row = q.get(messageID, userID) as { channel_id: string } | null;
+  const row = q.get(messageID, userID);
 
   if (!row) {
     return c.text(`Not authorised to delete message ID ${messageID}`, 403);
   }
-  const channelID = row.channel_id;
 
+  const channelID = z.ulid().parse(row["channel_id"]);
   sessions.emit(channelID, {
     event: "delete_message",
     data: { id: messageID },
