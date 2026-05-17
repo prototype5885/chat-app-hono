@@ -44,7 +44,7 @@ export function initDatabase() {
         id CHAR(26) PRIMARY KEY,
         sender_id CHAR(26) NOT NULL,
         channel_id CHAR(26) NOT NULL,
-        message VARCHAR(${s.MessageSchema.maxLength}) NOT NULL,
+        message VARCHAR(${s.MessageTextSchema.maxLength}) NOT NULL,
         attachment_count SMALLINT,
         edited TEXT,
         FOREIGN KEY (sender_id) REFERENCES users (id) ON DELETE CASCADE,

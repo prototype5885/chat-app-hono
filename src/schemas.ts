@@ -9,7 +9,7 @@ export const CustomStatusSchema = z.string().trim().min(1).max(32).nullable();
 export const ServerNameSchema = z.string().trim().min(1).max(64);
 export const ChannelNameSchema = z.string().trim().min(1).max(32);
 
-export const MessageSchema = z.string().trim().min(1).max(4096);
+export const MessageTextSchema = z.string().trim().min(1).max(4096);
 export const PictureSchema = z.string().nullable();
 export const EditedSchema = z.string().nullable().optional();
 export const BannedSchema = z.coerce.boolean();
@@ -38,7 +38,7 @@ export const MessageResponseSchema = z.object({
   id: z.ulid(),
   sender_id: z.ulid(),
   channel_id: z.ulid(),
-  message: MessageSchema,
+  message: MessageTextSchema,
   edited: EditedSchema,
   display_name: DisplayNameSchema,
   picture: PictureSchema,

@@ -636,7 +636,7 @@ app.post(
   zValidator(
     "form",
     z.object({
-      message: s.MessageSchema,
+      message: s.MessageTextSchema,
     }),
   ),
   async (c) => {
@@ -730,7 +730,7 @@ app.patch(
   zValidator(
     "json",
     z.object({
-      message: s.MessageSchema,
+      message: s.MessageTextSchema,
     }),
   ),
   (c) => {
