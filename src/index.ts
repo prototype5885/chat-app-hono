@@ -335,7 +335,8 @@ app.post(
     const q = db.prepare("SELECT * FROM servers WHERE id = ?");
     const row = q.get(serverID);
 
-    return c.json(row);
+    const server = s.ServerSchema.parse(row);
+    return c.json(server);
   },
 );
 
@@ -351,7 +352,8 @@ app.get("/api/v1/server/:serverID", authUser, (c) => {
     return c.text(`You don't own any server with ID ${serverID}`, 403);
   }
 
-  return c.json(row);
+  const server = s.ServerSchema.parse(row);
+  return c.json(server);
 });
 
 // update_server_info
@@ -393,7 +395,8 @@ app.patch(
       data: row,
     });
 
-    return c.json(row);
+    const server = s.ServerSchema.parse(row);
+    return c.json(server);
   },
 );
 
@@ -449,7 +452,8 @@ app.get("/api/v1/servers", authUser, (c) => {
   `);
   const rows = q.all({ u_id: userID });
 
-  return c.json(rows);
+  const servers = z.array(s.ServerSchema).parse(rows);
+  return c.json(servers);
 });
 
 // delete_server

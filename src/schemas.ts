@@ -14,6 +14,15 @@ export const PictureSchema = z.string().nullable();
 export const EditedSchema = z.string().nullable().optional();
 export const BannedSchema = z.coerce.boolean();
 
+export const ServerSchema = z.object({
+  id: z.ulid(),
+  owner_id: z.ulid(),
+  name: ServerNameSchema,
+  picture: PictureSchema,
+  banner: PictureSchema,
+  roles: z.string().nullable(),
+});
+
 export const AttachmentSchema = z.object({
   name: z.string(),
   file: z.string(),
