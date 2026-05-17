@@ -42,6 +42,9 @@ importers:
       '@types/node':
         specifier: 25.7.0
         version: 25.7.0
+      prettier:
+        specifier: 3.8.3
+        version: 3.8.3
 
 packages:
 
@@ -276,6 +279,11 @@ packages:
     resolution: {integrity: sha512-ojmeN0qd+y0jszEtoY48r0Peq5dwMEkIlCOu6Q5f41lfkswXuKtYrhgoTpLnyIcHm24Uhqx+5Tqm2InSwLhE6Q==}
     engines: {node: '>=8'}
 
+  prettier@3.8.3:
+    resolution: {integrity: sha512-7igPTM53cGHMW8xWuVTydi2KO233VFiTNyF5hLJqpilHfmn8C8gPf+PS7dUT64YcXFbiMGZxS9pCSxL/Dxm/Jw==}
+    engines: {node: '>=14'}
+    hasBin: true
+
   semver@7.8.0:
     resolution: {integrity: sha512-AcM7dV/5ul4EekoQ29Agm5vri8JNqRyj39o0qpX6vDF2GZrtutZl5RwgD1XnZjiTAfncsJhMI48QQH3sN87YNA==}
     engines: {node: '>=10'}
@@ -468,6 +476,8 @@ snapshots:
   node-gyp-build@4.8.4: {}
 
   path-key@3.1.1: {}
+
+  prettier@3.8.3: {}
 
   semver@7.8.0: {}
 

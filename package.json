@@ -4,21 +4,23 @@
   "private": true,
   "scripts": {
     "dev": "node --watch src/index.ts",
-    "start": "node src/index.ts"
+    "start": "node src/index.ts",
+    "format": "prettier . --write"
   },
   "dependencies": {
     "@hono/node-server": "2.0.2",
     "@hono/zod-validator": "0.8.0",
-    "zod": "4.4.3",
     "argon2": "0.44.0",
     "dotenv": "17.4.2",
     "hono": "4.12.18",
     "hono-rate-limiter": "0.5.3",
     "lru-cache": "11.3.6",
     "sharp": "0.34.5",
-    "ulid": "3.0.2"
+    "ulid": "3.0.2",
+    "zod": "4.4.3"
   },
   "devDependencies": {
-    "@types/node": "25.7.0"
+    "@types/node": "25.7.0",
+    "prettier": "3.8.3"
   }
 }
