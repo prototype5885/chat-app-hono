@@ -204,9 +204,11 @@ app.get("/api/v1/user", authUser, (c) => {
     return c.text("User not found", 404);
   }
 
-  row.online = sessions.isOnline(userID);
-
-  return c.json(row);
+  const user = s.UserResponseSchema.parse({
+    ...row,
+    online: sessions.isOnline(userID),
+  });
+  return c.json(user);
 });
 
 // update_user_info
@@ -620,7 +622,8 @@ app.get("/api/v1/server/:serverID/members", authUser, hasServerAccess, (c) => {
     row["online"] = sessions.isOnline(row["id"]);
   }
 
-  return c.json(rows);
+  const members = z.array(s.UserResponseSchema).parse(rows);
+  return c.json(members);
 });
 
 // create_message

@@ -4,7 +4,7 @@ export const UsernameSchema = z.string().trim().min(6).max(32);
 export const PasswordSchema = z.string().trim().min(6).max(128);
 
 export const DisplayNameSchema = z.string().trim().min(1).max(64);
-export const CustomStatusSchema = z.string().trim().min(1).max(32);
+export const CustomStatusSchema = z.string().trim().min(1).max(32).nullable();
 
 export const ServerNameSchema = z.string().trim().min(1).max(64);
 export const ChannelNameSchema = z.string().trim().min(1).max(32);
@@ -43,4 +43,13 @@ export const MessageResponseSchema = z.object({
   display_name: DisplayNameSchema,
   picture: PictureSchema,
   attachments: z.array(AttachmentSchema).nullable().optional(),
+});
+
+export const UserResponseSchema = z.object({
+  id: z.ulid(),
+  username: UsernameSchema,
+  display_name: DisplayNameSchema,
+  picture: PictureSchema,
+  custom_status: CustomStatusSchema,
+  online: z.boolean(),
 });
