@@ -146,20 +146,22 @@ app.post(
   async (c) => {
     const { username, password } = c.req.valid("form");
 
-    interface userRow {
-      id: string;
-      password: string;
-    }
+    const dataSchema = z.object({
+      id: z.ulid(),
+      password: s.PasswordSchema,
+    });
 
     const row = db
       .prepare("SELECT id, password FROM users WHERE username = ?")
-      .get(username) as unknown as userRow | null;
+      .get(username);
     if (!row) return c.text("Bad login", 401);
 
-    const isMatch = await argon2.verify(row.password, password);
+    const data = dataSchema.parse(row);
+
+    const isMatch = await argon2.verify(data.password, password);
     if (!isMatch) return c.text("Bad login", 401);
 
-    await setJwtCookie(c, row.id);
+    await setJwtCookie(c, data.id);
 
     return c.body(null, 200);
   },
