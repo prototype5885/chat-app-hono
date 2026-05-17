@@ -58,3 +58,8 @@ export const UserResponseSchema = z.object({
   custom_status: CustomStatusSchema,
   online: z.boolean(),
 });
+
+export const UserEditResponseSchema = z.object({
+  id: z.ulid(),
+  display_name: DisplayNameSchema.optional(),
+});

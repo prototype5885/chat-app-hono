@@ -239,7 +239,10 @@ app.patch(
       UserCache.set(userID, data.display_name, undefined, undefined);
     }
 
-    const responseData = { ...data, id: userID };
+    const responseData = s.UserEditResponseSchema.parse({
+      id: userID,
+      ...data,
+    });
 
     sessions.emit(userID, {
       event: "self_user_info",
