@@ -1,9 +1,11 @@
 import { LRUCache } from "lru-cache";
 import { db } from "./database.ts";
+import * as s from "./schemas.ts";
+import z from "zod";
 
 interface UserData {
   display_name: string;
-  picture: string;
+  picture: string | null;
   banned: boolean;
 }
 
@@ -13,7 +15,7 @@ export class UserCache {
   });
 
   public display_name: string;
-  public picture: string;
+  public picture: string | null;
   public banned: boolean;
 
   constructor({ display_name, picture, banned }: UserData) {
@@ -32,9 +34,9 @@ export class UserCache {
     }
 
     return new UserCache({
-      display_name: row["display_name"],
-      picture: row["picture"],
-      banned: row["banned"] === 1 || row["banned"] === "true" ? true : false,
+      display_name: s.UsernameSchema.parse(row["display_name"]),
+      picture: s.PictureSchema.parse(row["picture"]),
+      banned: s.BannedSchema.parse(row["banned"]),
     });
   }
 

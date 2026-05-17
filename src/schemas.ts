@@ -10,20 +10,22 @@ export const ServerNameSchema = z.string().trim().min(1).max(64);
 export const ChannelNameSchema = z.string().trim().min(1).max(32);
 
 export const MessageSchema = z.string().trim().min(1).max(4096);
+export const PictureSchema = z.string().nullable();
+export const EditedSchema = z.string().nullable().optional();
+export const BannedSchema = z.coerce.boolean();
 
-export interface Attachment {
-  name: string;
-  file: string;
-}
+export const AttachmentSchema = z.object({
+  name: z.string(),
+  file: z.string(),
+});
 
-export interface MessageResponse {
-  id: string;
-  sender_id: string;
-  channel_id: string;
-  message: string;
-  attachment_count?: number;
-  edited?: string;
-  display_name: string;
-  picture?: string;
-  attachments?: Attachment[];
-}
+export const MessageResponseSchema = z.object({
+  id: z.ulid(),
+  sender_id: z.ulid(),
+  channel_id: z.ulid(),
+  message: MessageSchema,
+  edited: EditedSchema,
+  display_name: DisplayNameSchema,
+  picture: PictureSchema,
+  attachments: z.array(AttachmentSchema).nullable().optional(),
+});

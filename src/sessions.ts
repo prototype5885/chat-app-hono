@@ -28,11 +28,10 @@ export function addSession(sessionID: string, userID: string) {
     throw `Session ID ${sessionID} is already in sessions`;
   }
   // console.log(`Adding session ID ${sessionID}`);
-  sessions.set(sessionID, {
+  const session: Session = {
     userID: userID,
-    serverID: undefined,
-    channelID: undefined,
-  });
+  };
+  sessions.set(sessionID, session);
 
   pubsub.subscribe(sessionID, userID);
 

@@ -404,7 +404,7 @@ app.post(
   rl.uploadAvatar,
   isServerOwner,
   async (c) => {
-    const { serverID } = c.req.param();
+    const serverID = c.req.param("serverID")!;
     const { userID } = c.var;
 
     const body = await c.req.parseBody();
@@ -482,7 +482,7 @@ app.post(
     }),
   ),
   (c) => {
-    const { serverID } = c.req.param();
+    const serverID = c.req.param("serverID")!;
     const data = c.req.valid("json");
     const channelID = ulid();
 
@@ -629,7 +629,7 @@ app.post(
   ),
   async (c) => {
     const { userID } = c.var;
-    const { channelID } = c.req.param();
+    const channelID = c.req.param("channelID")!;
     const { message } = c.req.valid("form");
 
     const body = await c.req.parseBody({ all: true });
@@ -648,10 +648,15 @@ app.post(
       );
     }
 
-    const attachments = [];
+    const attachments: z.infer<typeof s.AttachmentSchema>[] = [];
     for (const file of files) {
       const fileName = await saveAttachment(file);
-      attachments.push({ name: file.name, file: fileName });
+      attachments.push(
+        s.AttachmentSchema.parse({
+          name: file.name,
+          file: fileName,
+        }),
+      );
     }
 
     const attachmentsCount = attachments.length > 0 ? attachments.length : null;
@@ -686,15 +691,15 @@ app.post(
 
     const { display_name, picture } = UserCache.get(userID);
 
-    const data: s.MessageResponse = {
+    const data = s.MessageResponseSchema.parse({
       id: messageID,
       sender_id: userID,
       channel_id: channelID,
       message: message,
       display_name: display_name,
       picture: picture,
-      attachments: attachmentsCount !== null ? attachments : undefined,
-    };
+      attachments: attachmentsCount !== null ? attachments : null,
+    });
 
     sessions.emit(channelID, {
       event: "create_message",
@@ -718,7 +723,7 @@ app.patch(
   ),
   (c) => {
     const { userID } = c.var;
-    const { messageID } = c.req.param();
+    const messageID = c.req.param("messageID")!;
     const { message } = c.req.valid("json");
 
     const q = db.prepare(`
@@ -744,7 +749,7 @@ app.patch(
 // delete_message
 app.delete("/api/v1/message/:messageID", authUser, rl.chatMessage, (c) => {
   const { userID } = c.var;
-  const { messageID } = c.req.param();
+  const messageID = c.req.param("messageID")!;
 
   const q = db.prepare(`
     DELETE FROM messages
@@ -814,17 +819,21 @@ app.get(
       rows = q.all({ c_id: channelID, limit: limit });
     }
 
-    const messages = rows as s.MessageResponse[];
-
     const attachmentQuery = db.prepare(
       "SELECT name, file FROM attachments WHERE message_id = ?",
     );
-    messages.forEach((message) => {
-      if (message.attachment_count) {
-        const rows = attachmentQuery.all(message.id);
-        message.attachments = rows as unknown as s.Attachment[];
+    rows.forEach((row) => {
+      const attachmentCount = z.coerce
+        .number()
+        .default(0)
+        .parse(row["attachment_count"]);
+      if (attachmentCount > 0) {
+        const attachmentRows = attachmentQuery.all(z.ulid().parse(row["id"]));
+        row["attachments"] = z.array(s.AttachmentSchema).parse(attachmentRows);
       }
     });
+
+    const messages = z.array(s.MessageResponseSchema).parse(rows);
 
     // subscribe for events if has session id in header and not the first request
     const sessionID = c.req.header("Session-Id");

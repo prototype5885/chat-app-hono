@@ -49,6 +49,7 @@ export const authUser = createMiddleware<{
 
   c.set("userID", userID);
   await next();
+  return c.body(null, 500);
 });
 
 export const isServerOwner = createMiddleware<{
@@ -84,6 +85,7 @@ export const isServerOwner = createMiddleware<{
   }
 
   await next();
+  return c.body(null, 500);
 });
 
 export const hasServerAccess = createMiddleware<{
@@ -124,6 +126,7 @@ export const hasServerAccess = createMiddleware<{
   }
 
   await next();
+  return c.body(null, 500);
 });
 
 export const isChannelOwner = createMiddleware<{
@@ -161,6 +164,7 @@ export const isChannelOwner = createMiddleware<{
   }
 
   await next();
+  return c.body(null, 500);
 });
 
 export const hasChannelAccess = createMiddleware<{
@@ -203,4 +207,5 @@ export const hasChannelAccess = createMiddleware<{
   }
 
   await next();
+  return c.body(null, 500);
 });
