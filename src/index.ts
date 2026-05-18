@@ -35,8 +35,8 @@ import "dotenv/config";
 
 // env
 const envSchema = z.object({
-  ADDRESS: z.string().default("127.0.0.1"),
-  PORT: z.coerce.number().default(8000),
+  ADDRESS: z.string(),
+  PORT: z.coerce.number(),
   JWT_SECRET: z.string().min(64),
   PRINT_REQUESTS: z.stringbool(),
 });
