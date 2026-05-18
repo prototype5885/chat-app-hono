@@ -413,7 +413,7 @@ app.post(
   rl.uploadAvatar,
   isServerOwner,
   async (c) => {
-    const serverID = c.req.param("serverID")!;
+    const { serverID } = c.req.param();
     const { userID } = c.var;
 
     const body = await c.req.parseBody();
@@ -493,7 +493,7 @@ app.post(
     }),
   ),
   (c) => {
-    const serverID = c.req.param("serverID")!;
+    const { serverID } = c.req.param();
     const data = c.req.valid("json");
     const channelID = ulid();
 
@@ -646,7 +646,7 @@ app.post(
   ),
   async (c) => {
     const { userID } = c.var;
-    const channelID = c.req.param("channelID")!;
+    const { channelID } = c.req.param();
     const { message } = c.req.valid("form");
 
     const body = await c.req.parseBody({ all: true });
@@ -740,7 +740,7 @@ app.patch(
   ),
   (c) => {
     const { userID } = c.var;
-    const messageID = c.req.param("messageID")!;
+    const { messageID } = c.req.param();
     const { message } = c.req.valid("json");
 
     const q = db.prepare(`
@@ -767,7 +767,7 @@ app.patch(
 // delete_message
 app.delete("/api/v1/message/:messageID", authUser, rl.chatMessage, (c) => {
   const { userID } = c.var;
-  const messageID = c.req.param("messageID")!;
+  const { messageID } = c.req.param();
 
   const q = db.prepare(`
     DELETE FROM messages
@@ -871,7 +871,7 @@ app.post(
   zValidator("param", z.object({ value: z.enum(["start", "stop"]) })),
   (c) => {
     const { userID } = c.var;
-    const channelID = c.req.param("channelID");
+    const { channelID } = c.req.param();
     const { value } = c.req.valid("param");
 
     let data;

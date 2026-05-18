@@ -1,5 +1,10 @@
-import type { Context } from "hono";
-import { rateLimiter } from "hono-rate-limiter";
+import type { Context, MiddlewareHandler } from "hono";
+import { rateLimiter as honoRateLimiter } from "hono-rate-limiter";
+
+// had to make this wrapper so rate limiter won't break
+// static typing of path parameters
+const wrapper = (config: any): MiddlewareHandler =>
+  honoRateLimiter(config) as any;
 
 // keys
 const ipAddressKey = (c: Context) => {
@@ -12,34 +17,34 @@ const userIdKey = (c: Context) => {
 };
 
 // rate limiters
-export const registerLogin = rateLimiter({
+export const registerLogin = wrapper({
   windowMs: 15_000,
   limit: 3,
   keyGenerator: ipAddressKey,
 });
 
-export const createServer = rateLimiter({
+export const createServer = wrapper({
   windowMs: 1_000,
   limit: 1,
   standardHeaders: false,
   keyGenerator: userIdKey,
 });
 
-export const createChannel = rateLimiter({
+export const createChannel = wrapper({
   windowMs: 1_000,
   limit: 1,
   standardHeaders: false,
   keyGenerator: userIdKey,
 });
 
-export const chatMessage = rateLimiter({
+export const chatMessage = wrapper({
   windowMs: 3_000,
   limit: 3,
   standardHeaders: false,
   keyGenerator: userIdKey,
 });
 
-export const uploadAvatar = rateLimiter({
+export const uploadAvatar = wrapper({
   windowMs: 60_000,
   limit: 4,
   keyGenerator: userIdKey,
