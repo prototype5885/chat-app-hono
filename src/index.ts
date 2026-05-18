@@ -45,7 +45,7 @@ export const env = envSchema.parse(process.env);
 
 // start server
 initDatabase();
-export const app = new Hono();
+const app = new Hono();
 
 // middlewares
 app.use(poweredBy());
