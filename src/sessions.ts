@@ -78,12 +78,12 @@ export function emitToServersUserisOn(
   userID: string,
   msg: { event: string; data: any },
 ) {
-  const stmt = `
+  const stmt = db.prepare(`
     SELECT id FROM servers WHERE owner_id = :u_id
     UNION
     SELECT server_id FROM server_members WHERE member_id = :u_id
-  `;
-  const rows = db.prepare(stmt).all({ u_id: userID }) as { id: string }[];
+  `);
+  const rows = stmt.all({ u_id: userID }) as { id: string }[];
 
   rows.forEach((row) => {
     emit(row.id, msg);
@@ -95,12 +95,12 @@ export function emitToServerList(
   serverID: string,
   msg: { event: string; data: any },
 ) {
-  const stmt = `
+  const stmt = db.prepare(`
     SELECT owner_id AS user_id FROM servers WHERE id = :s_id
     UNION
     SELECT member_id AS user_id FROM server_members WHERE server_id = :s_id
-  `;
-  const rows = db.prepare(stmt).all({ s_id: serverID }) as {
+  `);
+  const rows = stmt.all({ s_id: serverID }) as {
     user_id: string;
   }[];
 
