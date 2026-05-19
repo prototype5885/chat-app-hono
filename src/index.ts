@@ -123,8 +123,8 @@ app.post(
       `);
       q.run(ulid(), username, username, hashedPassword);
     } catch (e: any) {
-      if (e.code === "SQLITE_CONSTRAINT_UNIQUE") {
-        return c.text("user with same username already exists", 409);
+      if (e.code === "ERR_SQLITE_ERROR" && e.errcode === 2067) {
+        return c.text("User with same username already exists", 409);
       }
       throw e;
     }
