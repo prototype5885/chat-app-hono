@@ -26,9 +26,6 @@ importers:
       hono-rate-limiter:
         specifier: 0.5.3
         version: 0.5.3(hono@4.12.18)
-      lru-cache:
-        specifier: 11.3.6
-        version: 11.3.6
       sharp:
         specifier: 0.34.5
         version: 0.34.5
@@ -266,10 +263,6 @@ packages:
   isexe@2.0.0:
     resolution: {integrity: sha512-RHxMLp9lnKHGHRng9QFhRCMbYAcVpn69smSGcq3f36xjgVVWThj4qqLbTLlq7Ssj8B+fIQ1EuCEGI2lKsyQeIw==}
 
-  lru-cache@11.3.6:
-    resolution: {integrity: sha512-Gf/KoL3C/MlI7Bt0PGI9I+TeTC/I6r/csU58N4BSNc4lppLBeKsOdFYkK+dX0ABDUMJNfCHTyPpzwwO21Awd3A==}
-    engines: {node: 20 || >=22}
-
   node-addon-api@8.7.0:
     resolution: {integrity: sha512-9MdFxmkKaOYVTV+XVRG8ArDwwQ77XIgIPyKASB1k3JPq3M8fGQQQE3YpMOrKm6g//Ktx8ivZr8xo1Qmtqub+GA==}
     engines: {node: ^18 || ^20 || >= 21}
@@ -476,8 +469,6 @@ snapshots:
   hono@4.12.18: {}
 
   isexe@2.0.0: {}
-
-  lru-cache@11.3.6: {}
 
   node-addon-api@8.7.0: {}
 

@@ -26,7 +26,6 @@ import {
   isChannelOwner,
   isServerOwner,
 } from "./middlewares.ts";
-import { UserCache } from "./cache.ts";
 import { generateResizedAvatar, saveAvatar } from "./media.ts";
 import { getAttachmentFolder, saveAttachment } from "./attachments.ts";
 import { setJwtCookie } from "./helpers.ts";
@@ -188,7 +187,6 @@ app.get("/api/v1/user/logout", (c) => {
 app.delete("/api/v1/user/delete", authUser, (c) => {
   const { userID } = c.var;
   db.prepare("DELETE FROM users WHERE id = ?").run(userID);
-  UserCache.del(userID);
   return c.body(null, 204);
 });
 
@@ -246,10 +244,6 @@ app.patch(
       throw err;
     }
 
-    if (data.display_name) {
-      UserCache.set(userID, data.display_name, undefined, undefined);
-    }
-
     const responseData = s.UserEditResponseSchema.parse({
       id: userID,
       ...data,
@@ -284,8 +278,6 @@ app.post("/api/v1/user/upload/avatar", authUser, rl.uploadAvatar, async (c) => {
 
     const q = db.prepare("UPDATE users SET picture = ? WHERE id = ?");
     q.run(fileName, userID);
-
-    UserCache.set(userID, undefined, fileName, undefined);
 
     const data = s.UserAvatarResponseSchema.parse({
       id: userID,
@@ -717,15 +709,17 @@ app.post(
       throw err;
     }
 
-    const { display_name, picture } = UserCache.get(userID);
+    const row = db
+      .prepare("SELECT display_name, picture FROM users WHERE id = ?")
+      .get(userID) as any;
 
     const data = s.MessageResponseSchema.parse({
       id: messageID,
       sender_id: userID,
       channel_id: channelID,
       message: message,
-      display_name: display_name,
-      picture: picture,
+      display_name: row["display_name"],
+      picture: row["picture"],
       attachments: attachmentsCount !== null ? attachments : null,
     });
 
@@ -887,8 +881,12 @@ app.post(
 
     let data;
     if (value === "start") {
-      const { display_name } = UserCache.get(userID);
-      data = { action: "start", id: userID, display_name: display_name };
+      const row = db
+        .prepare("SELECT display_name FROM users WHERE id = ?")
+        .get(userID) as any;
+      const displayName = s.DisplayNameSchema.parse(row["display_name"]);
+
+      data = { action: "start", id: userID, display_name: displayName };
     } else {
       data = { action: "stop", id: userID };
     }

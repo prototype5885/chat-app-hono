@@ -5,7 +5,6 @@ import { z } from "zod";
 import { type JWTPayload } from "hono/utils/jwt/types";
 import { db } from "./database.ts";
 import { env } from "./index.ts";
-import { UserCache } from "./cache.ts";
 import { COOKIE_LIFETIME } from "./constants.ts";
 import { setJwtCookie } from "./helpers.ts";
 
@@ -32,7 +31,11 @@ export const authUser = createMiddleware<{
   }
 
   try {
-    const { banned } = UserCache.get(userID);
+    const row = db
+      .prepare("SELECT banned FROM users WHERE id = ?")
+      .get(userID) as any;
+    const banned = z.coerce.boolean().parse(row["banned"]);
+
     if (banned) {
       return c.text("User is banned", 401);
     }
