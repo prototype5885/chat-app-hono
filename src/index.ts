@@ -38,6 +38,7 @@ const envSchema = z.object({
   ADDRESS: z.string(),
   PORT: z.coerce.number(),
   JWT_SECRET: z.string().min(64),
+  CORS_ORIGIN: z.string().optional(),
   PRINT_REQUESTS: z.stringbool(),
 });
 
@@ -48,6 +49,16 @@ initDatabase();
 const app = new Hono();
 
 // middlewares
+if (env.CORS_ORIGIN) {
+  const { cors } = await import("hono/cors");
+  app.use(
+    "*",
+    cors({
+      origin: env.CORS_ORIGIN,
+      credentials: true,
+    }),
+  );
+}
 app.use(poweredBy());
 app.use(timeout(10_000));
 app.use(bodyLimit({ maxSize: 20 * 1024 * 1024 })); // limit body size to 20 mb
