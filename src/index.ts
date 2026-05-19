@@ -985,6 +985,14 @@ app.get(
   }),
 );
 
+app.get(
+  "/flutter/*",
+  serveStatic({
+    root: "./public/flutter/web",
+    rewriteRequestPath: (path) => path.replace(/^\/flutter/, ""),
+  }),
+);
+
 console.log(`Hosting server on http://${env.ADDRESS}:${env.PORT}`);
 
 serve({
