@@ -50,3 +50,18 @@ export function deleteToken(c: Context) {
   stmt.run(token);
   deleteCookie(c, TOKEN_COOKIE_NAME);
 }
+
+export function expiredTokenDeleter() {
+  const interval = 1000 * 60 * 60 * 8; // 8 hours
+  const stmt = db.prepare("DELETE FROM tokens WHERE expiration < ? ");
+
+  function clean() {
+    const now = Math.floor(Date.now() / 1000);
+    const result = stmt.run(now);
+    if (result.changes > 0) {
+      console.log(`Deleted ${result.changes} expired tokens from database`);
+    }
+  }
+  clean();
+  setInterval(clean, interval);
+}

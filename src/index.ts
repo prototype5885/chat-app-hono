@@ -27,7 +27,7 @@ import {
 } from "./middlewares.ts";
 import { generateResizedAvatar, saveAvatar } from "./media.ts";
 import { getAttachmentFolder, saveAttachment } from "./attachments.ts";
-import { deleteToken, insertToken } from "./token.ts";
+import { deleteToken, insertToken, expiredTokenDeleter } from "./token.ts";
 import * as rl from "./ratelimiters.ts";
 import "dotenv/config";
 
@@ -44,6 +44,8 @@ export const env = envSchema.parse(process.env);
 
 // start server
 initDatabase();
+expiredTokenDeleter();
+
 const app = new Hono();
 
 // middlewares
