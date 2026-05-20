@@ -9,7 +9,6 @@ import { serveStatic } from "@hono/node-server/serve-static";
 import { bodyLimit } from "hono/body-limit";
 import * as argon2 from "argon2";
 import { streamSSE } from "hono/streaming";
-import { deleteCookie } from "hono/cookie";
 import { poweredBy } from "hono/powered-by";
 import { timeout } from "hono/timeout";
 import { MAX_ATTACHMENT_COUNT, PATH_AVATARS } from "./constants.ts";
@@ -28,7 +27,7 @@ import {
 } from "./middlewares.ts";
 import { generateResizedAvatar, saveAvatar } from "./media.ts";
 import { getAttachmentFolder, saveAttachment } from "./attachments.ts";
-import { setJwtCookie } from "./helpers.ts";
+import { deleteToken, insertToken } from "./token.ts";
 import * as rl from "./ratelimiters.ts";
 import "dotenv/config";
 
@@ -171,15 +170,15 @@ app.post(
     const isMatch = await argon2.verify(data.password, password);
     if (!isMatch) return c.text("Bad login", 401);
 
-    await setJwtCookie(c, data.id);
+    await insertToken(c, data.id);
 
     return c.body(null, 200);
   },
 );
 
 // logout_user
-app.get("/api/v1/user/logout", (c) => {
-  deleteCookie(c, "token");
+app.get("/api/v1/user/logout", authUser, (c) => {
+  deleteToken(c);
   return c.body(null, 204);
 });
 

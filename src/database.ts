@@ -71,4 +71,12 @@ export function initDatabase() {
         FOREIGN KEY (member_id) REFERENCES users (id) ON DELETE CASCADE
     );
 `);
+  db.exec(`
+     CREATE TABLE IF NOT EXISTS tokens (
+        token CHAR(${s.TokenSchema.maxLength}) PRIMARY KEY,
+        user_id CHAR(26) NOT NULL,
+        expiration BIGINT NOT NULL,
+        FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+    );
+`);
 }

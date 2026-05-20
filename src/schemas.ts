@@ -13,6 +13,9 @@ export const MessageTextSchema = z.string().trim().min(1).max(4096);
 export const PictureSchema = z.string().nullable();
 export const BannedSchema = z.coerce.boolean();
 
+// 32 bytes encoded in base64url is 43 char
+export const TokenSchema = z.base64url().length(43);
+
 export const ServerSchema = z.object({
   id: z.ulid(),
   owner_id: z.ulid(),

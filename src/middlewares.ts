@@ -1,53 +1,65 @@
 import { deleteCookie, getCookie } from "hono/cookie";
 import { createMiddleware } from "hono/factory";
-import { verify } from "hono/jwt";
 import { z } from "zod";
-import { type JWTPayload } from "hono/utils/jwt/types";
 import { db } from "./database.ts";
-import { env } from "./index.ts";
-import { COOKIE_LIFETIME } from "./constants.ts";
-import { setJwtCookie } from "./helpers.ts";
+import { TOKEN_COOKIE_NAME, TOKEN_LIFETIME_DAYS } from "./constants.ts";
+import { deleteToken, updateToken } from "./token.ts";
+import { TokenSchema } from "./schemas.ts";
 
 export const authUser = createMiddleware<{
   Variables: {
     userID: string;
   };
 }>(async (c, next) => {
-  const token = getCookie(c, "token");
+  const token = getCookie(c, TOKEN_COOKIE_NAME);
   if (!token) return c.text("No token", 401);
 
-  let payload: JWTPayload;
-  try {
-    payload = await verify(token, env.JWT_SECRET, "HS256");
-  } catch {
-    deleteCookie(c, "token");
-    return c.text("Invalid JWT", 401);
+  const tokenResult = TokenSchema.safeParse(token);
+  if (!tokenResult.success) {
+    deleteCookie(c, TOKEN_COOKIE_NAME);
+    return c.text("Invalid token", 401);
   }
 
-  const userID = payload["user_id"];
-  if (typeof userID !== "string") {
-    deleteCookie(c, "token");
-    return c.text("No userID in JWT payload", 401);
+  const row = db
+    .prepare("SELECT user_id, expiration FROM tokens WHERE token = ?")
+    .get(token);
+
+  if (!row) {
+    deleteCookie(c, TOKEN_COOKIE_NAME);
+    return c.text("Token was not found in database", 401);
   }
 
-  try {
+  let userID = z.ulid().parse(row["user_id"]);
+  let expiration = z.number().parse(row["expiration"]);
+
+  {
     const row = db
       .prepare("SELECT banned FROM users WHERE id = ?")
       .get(userID) as any;
-    const banned = z.coerce.boolean().parse(row["banned"]);
 
+    if (!row) {
+      throw `User ID ${userID} was not found in database during banned check`;
+    }
+
+    const banned = z.coerce.boolean().parse(row["banned"]);
     if (banned) {
+      deleteToken(c);
       return c.text("User is banned", 401);
     }
-  } catch {
-    deleteCookie(c, "token");
-    return c.text("User ID from JWT doesn't exist in database", 401);
   }
 
-  const difference = payload.exp! * 1000 - Date.now();
-  const differenceDays = difference / 1000 / 60 / 60 / 24;
-  if (differenceDays < COOKIE_LIFETIME - 1) {
-    await setJwtCookie(c, userID);
+  const difference = expiration - Math.floor(Date.now() / 1000);
+  const differenceInDays = difference / 60 / 60 / 24;
+
+  // if expired difference will be in minus
+  if (differenceInDays < 0) {
+    deleteToken(c);
+    return c.text("Token has expired", 401);
+  }
+
+  // renew if it's been at least 1 day since token was issued
+  if (differenceInDays < TOKEN_LIFETIME_DAYS - 1) {
+    await updateToken(c, token);
   }
 
   c.set("userID", userID);
