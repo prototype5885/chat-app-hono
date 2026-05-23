@@ -32,7 +32,7 @@ import "dotenv/config";
 
 // env
 const envSchema = z.object({
-  ADDRESS: z.string().default("127.0.0.1"),
+  ADDRESS: z.string().default("localhost"),
   PORT: z.coerce.number().default(1848),
   CORS_ORIGIN: z.string().optional(),
   PRINT_REQUESTS: z.stringbool().default(true),
