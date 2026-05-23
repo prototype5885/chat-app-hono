@@ -1,5 +1,4 @@
-import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 import process from "node:process";
@@ -918,27 +917,41 @@ app.get(
     const headers = { "Cache-Control": "public, max-age=2592000, immutable" };
     const originalFilepath = `${PATH_AVATARS}/${name}`;
 
+    function rethrowIfUnknownError(error: unknown) {
+      // rethrow if error was not file not found error
+      if (!(error instanceof Error && "code" in error && error.code === "ENOENT")) {
+        throw error
+      }
+    }
+
     // return original avatar file
     if (!size) {
-      if (existsSync(originalFilepath)) {
+      try {
         const data = await readFile(originalFilepath);
         return new Response(data, { headers: headers });
+      } catch (e) {
+        rethrowIfUnknownError(e)
+        return c.notFound()
       }
-      return c.notFound();
     }
 
     // return resized avatar file
     const resizedFilePath = `${PATH_AVATARS}/${size}/${name}`;
-    if (existsSync(resizedFilePath)) {
+    try {
       const data = await readFile(resizedFilePath);
       return new Response(data, { headers: headers });
+    } catch (e) {
+      rethrowIfUnknownError(e)
     }
 
     // if requested a resized avatar but it wasn't found,
     // and then the original of it wasn't found either,
     // no point continuing with generating resized variant
-    if (!existsSync(originalFilepath)) {
-      return c.notFound();
+    try {
+      await access(originalFilepath)
+    } catch (e) {
+      rethrowIfUnknownError(e)
+      return c.notFound()
     }
 
     // this works as an async lock to prevent generating resized avatar file
@@ -952,9 +965,9 @@ app.get(
         try {
           // skip the generation for next user in queue if it
           // has been generated already by the previous user
-          if (!existsSync(resizedFilePath)) {
-            await generateResizedAvatar(name, size);
-          }
+          await access(resizedFilePath);
+        } catch {
+          await generateResizedAvatar(name, size);
         } finally {
           pendingResizes.delete(lockKey);
         }
