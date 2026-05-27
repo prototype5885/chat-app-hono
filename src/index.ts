@@ -29,6 +29,7 @@ import { getAttachmentFolder, saveAttachment } from "./attachments.ts";
 import { deleteToken, insertToken, expiredTokenDeleter } from "./token.ts";
 import * as rl from "./ratelimiters.ts";
 import "dotenv/config";
+import { setTimeout } from "timers/promises";
 
 // env
 const envSchema = z.object({
@@ -163,12 +164,18 @@ app.post(
     const row = db
       .prepare("SELECT id, password FROM users WHERE username = ?")
       .get(username);
-    if (!row) return c.text("Bad login", 401);
+    if (!row) {
+      await setTimeout(Math.random() * 1800 + 200);
+      return c.text("Bad login", 401);
+    }
 
     const data = dataSchema.parse(row);
 
     const isMatch = await argon2.verify(data.password, password);
-    if (!isMatch) return c.text("Bad login", 401);
+    if (!isMatch) {
+      await setTimeout(Math.random() * 1800 + 200);
+      return c.text("Bad login", 401);
+    }
 
     await insertToken(c, data.id);
 
@@ -919,8 +926,10 @@ app.get(
 
     function rethrowIfUnknownError(error: unknown) {
       // rethrow if error was not file not found error
-      if (!(error instanceof Error && "code" in error && error.code === "ENOENT")) {
-        throw error
+      if (
+        !(error instanceof Error && "code" in error && error.code === "ENOENT")
+      ) {
+        throw error;
       }
     }
 
@@ -930,8 +939,8 @@ app.get(
         const data = await readFile(originalFilepath);
         return new Response(data, { headers: headers });
       } catch (e) {
-        rethrowIfUnknownError(e)
-        return c.notFound()
+        rethrowIfUnknownError(e);
+        return c.notFound();
       }
     }
 
@@ -941,17 +950,17 @@ app.get(
       const data = await readFile(resizedFilePath);
       return new Response(data, { headers: headers });
     } catch (e) {
-      rethrowIfUnknownError(e)
+      rethrowIfUnknownError(e);
     }
 
     // if requested a resized avatar but it wasn't found,
     // and then the original of it wasn't found either,
     // no point continuing with generating resized variant
     try {
-      await access(originalFilepath)
+      await access(originalFilepath);
     } catch (e) {
-      rethrowIfUnknownError(e)
-      return c.notFound()
+      rethrowIfUnknownError(e);
+      return c.notFound();
     }
 
     // this works as an async lock to prevent generating resized avatar file
