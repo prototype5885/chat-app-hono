@@ -1,4 +1,4 @@
+minimumReleaseAge: 10080 # 7 days
 allowBuilds:
   argon2: true
   sharp: true
-minimumReleaseAge: 4320 # 3 days
