@@ -39,7 +39,7 @@ const envSchema = z.object({
   PRINT_REQUESTS: z.stringbool().default(true),
 });
 
-export const env = envSchema.parse(process.env);
+const env = envSchema.parse(process.env);
 
 // start server
 initDatabase();
