@@ -156,11 +156,6 @@ app.post(
   async (c) => {
     const { username, password } = c.req.valid("form");
 
-    const dataSchema = z.object({
-      id: z.ulid(),
-      password: s.PasswordSchema,
-    });
-
     const row = db
       .prepare("SELECT id, password FROM users WHERE username = ?")
       .get(username);
@@ -169,6 +164,10 @@ app.post(
       return c.text("Bad login", 401);
     }
 
+    const dataSchema = z.object({
+      id: z.ulid(),
+      password: z.string(),
+    });
     const data = dataSchema.parse(row);
 
     const isMatch = await argon2.verify(data.password, password);
