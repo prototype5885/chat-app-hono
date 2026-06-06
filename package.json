@@ -8,11 +8,6 @@
     "check": "tsc --noEmit",
     "format": "prettier . --write"
   },
-  "devEngines": {
-    "packageManager": {
-      "name": "pnpm"
-    }
-  },
   "dependencies": {
     "@hono/node-server": "2.0.4",
     "@hono/zod-validator": "0.8.0",
@@ -28,5 +23,9 @@
     "@types/node": "25.9.1",
     "prettier": "3.8.3",
     "typescript": "6.0.3"
+  },
+  "allowScripts": {
+    "argon2@0.44.0": true,
+    "sharp@0.34.5": true
   }
 }
