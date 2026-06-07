@@ -402,14 +402,14 @@ app.patch(
     }
 
     const q = db.prepare("SELECT * FROM servers WHERE id = ?");
-    const row = q.get(serverID) as any;
+    const row = q.get(serverID);
+    const server = s.ServerSchema.parse(row);
 
     sessions.emitToServerList(serverID, {
       event: "server_info",
-      data: row,
+      data: server,
     });
 
-    const server = s.ServerSchema.parse(row);
     return c.json(server);
   },
 );
