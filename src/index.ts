@@ -176,7 +176,7 @@ app.post(
       return c.text("Bad login", 401);
     }
 
-    await insertToken(c, data.id);
+    insertToken(c, data.id);
 
     return c.body(null, 200);
   },
