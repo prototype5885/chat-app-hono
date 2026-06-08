@@ -19,7 +19,7 @@ export function initMedia() {
   } else {
     const output = new TextDecoder().decode(stdout);
     const ffmpegVersion = output.trim().split("\n")[0];
-    console.log(`Deno Found FFmpeg version ${ffmpegVersion}`);
+    console.log(`Found FFmpeg version ${ffmpegVersion}`);
   }
 }
 
