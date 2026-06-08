@@ -3,12 +3,17 @@ import { encodeHex } from "@std/encoding/hex";
 import { delay } from "@std/async/delay";
 import { Hono } from "hono";
 import { serveStatic } from "hono/deno";
+import { getCookie } from "hono/cookie";
 import { bodyLimit } from "hono/body-limit";
 import * as argon2 from "@felix/argon2";
 import { streamSSE } from "hono/streaming";
 import { poweredBy } from "hono/powered-by";
 import { timeout } from "hono/timeout";
-import { MAX_ATTACHMENT_COUNT, PATH_AVATARS } from "./constants.ts";
+import {
+  MAX_ATTACHMENT_COUNT,
+  PATH_AVATARS,
+  TOKEN_COOKIE_NAME,
+} from "./constants.ts";
 import { zValidator } from "@hono/zod-validator";
 import * as s from "./schemas.ts";
 import * as sessions from "./sessions.ts";
@@ -24,7 +29,14 @@ import {
 } from "./middlewares.ts";
 import { generateResizedAvatar, initMedia, saveAvatar } from "./media.ts";
 import { getAttachmentFolder, saveAttachment } from "./attachments.ts";
-import { deleteToken, expiredTokenDeleter, insertToken } from "./token.ts";
+import {
+  deleteTokenFromDatabase,
+  delTokenCookieHeaders,
+  expiredTokenDeleter,
+  generateToken,
+  insertTokenInDatabase,
+  setTokenCookieHeaders,
+} from "./token.ts";
 import * as rl from "./ratelimiters.ts";
 import "@std/dotenv/load";
 
@@ -187,7 +199,10 @@ app.post(
       return c.text("Bad login", 401);
     }
 
-    insertToken(c, data.id);
+    const token = generateToken();
+    insertTokenInDatabase(data.id, token);
+    const setCookieHeader = setTokenCookieHeaders(token);
+    c.header("Set-Cookie", setCookieHeader);
 
     return c.body(null, 200);
   },
@@ -195,8 +210,15 @@ app.post(
 
 // logout_user
 app.get("/api/v1/user/logout", authUser, (c) => {
-  deleteToken(c);
-  return c.body(null, 204);
+  const token = getCookie(c, TOKEN_COOKIE_NAME);
+  if (token) {
+    deleteTokenFromDatabase(token);
+    const setCookieHeader = delTokenCookieHeaders();
+    c.header("Set-Cookie", setCookieHeader);
+    return c.body(null, 204);
+  } else {
+    return c.body(null, 400);
+  }
 });
 
 // delete_user

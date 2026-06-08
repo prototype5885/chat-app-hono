@@ -3,7 +3,12 @@ import { createMiddleware } from "hono/factory";
 import { z } from "zod";
 import { db } from "./database.ts";
 import { TOKEN_COOKIE_NAME, TOKEN_LIFETIME_DAYS } from "./constants.ts";
-import { deleteToken, updateToken } from "./token.ts";
+import {
+  deleteTokenFromDatabase,
+  delTokenCookieHeaders,
+  setTokenCookieHeaders,
+  updateTokenExpInDatabase,
+} from "./token.ts";
 import { TokenSchema } from "./schemas.ts";
 
 export const authUser = createMiddleware<{
@@ -41,7 +46,7 @@ export const authUser = createMiddleware<{
 
     const banned = z.coerce.boolean().parse(row["banned"]);
     if (banned) {
-      deleteToken(c);
+      deleteTokenFromDatabase(token);
       return c.text("User is banned", 401);
     }
   }
@@ -51,13 +56,18 @@ export const authUser = createMiddleware<{
 
   // if expired difference will be in minus
   if (differenceInDays < 0) {
-    deleteToken(c);
+    deleteTokenFromDatabase(token);
+    const setCookieHeader = delTokenCookieHeaders();
+    c.header("Set-Cookie", setCookieHeader);
+
     return c.text("Token has expired", 401);
   }
 
   // renew if it's been at least 1 day since token was issued
   if (differenceInDays < TOKEN_LIFETIME_DAYS - 1) {
-    updateToken(c, token);
+    updateTokenExpInDatabase(token);
+    const setCookieHeader = setTokenCookieHeaders(token);
+    c.header("Set-Cookie", setCookieHeader);
   }
 
   c.set("userID", userID);
