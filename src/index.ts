@@ -1,12 +1,10 @@
-import { access, readFile } from "node:fs/promises";
-import { join } from "node:path";
-import { randomBytes } from "node:crypto";
-import process from "node:process";
+import { join } from "@std/path";
+import { encodeHex } from "@std/encoding/hex";
+import { delay } from "@std/async/delay";
 import { Hono } from "hono";
-import { serve } from "@hono/node-server";
-import { serveStatic } from "@hono/node-server/serve-static";
+import { serveStatic } from "hono/deno";
 import { bodyLimit } from "hono/body-limit";
-import * as argon2 from "argon2";
+import * as argon2 from "@felix/argon2";
 import { streamSSE } from "hono/streaming";
 import { poweredBy } from "hono/powered-by";
 import { timeout } from "hono/timeout";
@@ -15,7 +13,7 @@ import { zValidator } from "@hono/zod-validator";
 import * as s from "./schemas.ts";
 import * as sessions from "./sessions.ts";
 import { db, initDatabase } from "./database.ts";
-import { ulid } from "ulid";
+import { ulid } from "@std/ulid";
 import { z } from "zod";
 import {
   authUser,
@@ -26,10 +24,9 @@ import {
 } from "./middlewares.ts";
 import { generateResizedAvatar, saveAvatar } from "./media.ts";
 import { getAttachmentFolder, saveAttachment } from "./attachments.ts";
-import { deleteToken, insertToken, expiredTokenDeleter } from "./token.ts";
+import { deleteToken, expiredTokenDeleter, insertToken } from "./token.ts";
 import * as rl from "./ratelimiters.ts";
-import "dotenv/config";
-import { setTimeout } from "timers/promises";
+import "@std/dotenv/load";
 
 // env
 const envSchema = z.object({
@@ -39,7 +36,7 @@ const envSchema = z.object({
   PRINT_REQUESTS: z.stringbool().default(true),
 });
 
-const env = envSchema.parse(process.env);
+const env = envSchema.parse(Deno.env.toObject());
 
 // start server
 initDatabase();
@@ -78,23 +75,29 @@ app.get("/api/v1/test_auth", authUser, (c) => {
 
 app.get("/api/v1/session", authUser, (c) => {
   const { userID } = c.var;
-  const sessionID = randomBytes(16).toString("hex");
+
+  const buffer = new Uint8Array(16);
+  crypto.getRandomValues(buffer);
+  const sessionID = encodeHex(buffer);
 
   return streamSSE(c, async (stream) => {
     await stream.writeSSE({ event: "session_id", data: sessionID });
 
-    const handler = async (e: { event: string; data: any }) => {
+    const handler = async (e: Event) => {
+      const customEvent = e as CustomEvent<{ event: string; data: any }>;
+      const payload = customEvent.detail;
+
       await stream.writeSSE({
-        event: e.event,
-        data: JSON.stringify(e.data),
+        event: payload.event,
+        data: JSON.stringify(payload.data),
       });
     };
 
     sessions.addSession(sessionID, userID);
-    sessions.eventBus.on(sessionID, handler);
+    sessions.eventBus.addEventListener(sessionID, handler);
 
     stream.onAbort(() => {
-      sessions.eventBus.off(sessionID, handler);
+      sessions.eventBus.removeEventListener(sessionID, handler);
       sessions.removeSession(sessionID, userID);
     });
 
@@ -160,7 +163,7 @@ app.post(
       .prepare("SELECT id, password FROM users WHERE username = ?")
       .get(username);
     if (!row) {
-      await setTimeout(Math.random() * 1800 + 200);
+      await delay(Math.random() * 1800 + 200, { persistent: false });
       return c.text("Bad login", 401);
     }
 
@@ -172,7 +175,7 @@ app.post(
 
     const isMatch = await argon2.verify(data.password, password);
     if (!isMatch) {
-      await setTimeout(Math.random() * 1800 + 200);
+      await delay(Math.random() * 1800 + 200, { persistent: false });
       return c.text("Bad login", 401);
     }
 
@@ -935,7 +938,7 @@ app.get(
     // return original avatar file
     if (!size) {
       try {
-        const data = await readFile(originalFilepath);
+        const data = await Deno.readFile(originalFilepath);
         return new Response(data, { headers: headers });
       } catch (e) {
         rethrowIfUnknownError(e);
@@ -946,7 +949,7 @@ app.get(
     // return resized avatar file
     const resizedFilePath = `${PATH_AVATARS}/${size}/${name}`;
     try {
-      const data = await readFile(resizedFilePath);
+      const data = await Deno.readFile(resizedFilePath);
       return new Response(data, { headers: headers });
     } catch (e) {
       rethrowIfUnknownError(e);
@@ -956,7 +959,7 @@ app.get(
     // and then the original of it wasn't found either,
     // no point continuing with generating resized variant
     try {
-      await access(originalFilepath);
+      await Deno.stat(originalFilepath);
     } catch (e) {
       rethrowIfUnknownError(e);
       return c.notFound();
@@ -973,7 +976,7 @@ app.get(
         try {
           // skip the generation for next user in queue if it
           // has been generated already by the previous user
-          await access(resizedFilePath);
+          await Deno.stat(resizedFilePath);
         } catch {
           await generateResizedAvatar(name, size);
         } finally {
@@ -986,7 +989,7 @@ app.get(
 
     await resizePromise;
 
-    const data = await readFile(resizedFilePath);
+    const data = await Deno.readFile(resizedFilePath);
     return new Response(data, { headers });
   },
 );
@@ -1011,7 +1014,7 @@ app.get(
   "/svelte/*",
   serveStatic({
     root: "./public/svelte/dist",
-    rewriteRequestPath: (path) => path.replace(/^\/svelte/, ""),
+    rewriteRequestPath: (path: any) => path.replace(/^\/svelte/, ""),
   }),
 );
 
@@ -1019,17 +1022,19 @@ app.get(
   "/flutter/*",
   serveStatic({
     root: "./public/flutter/web",
-    rewriteRequestPath: (path) => path.replace(/^\/flutter/, ""),
+    rewriteRequestPath: (path: any) => path.replace(/^\/flutter/, ""),
   }),
 );
 
 console.log(`Hosting server on http://${env.ADDRESS}:${env.PORT}`);
 
-serve({
-  hostname: env.ADDRESS,
-  port: env.PORT,
-  fetch: app.fetch,
-});
+Deno.serve(
+  {
+    hostname: env.ADDRESS,
+    port: env.PORT,
+  },
+  app.fetch,
+);
 
 // handling shutdown
 const handleShutdown = (signal: string) => {
@@ -1037,8 +1042,12 @@ const handleShutdown = (signal: string) => {
   console.log("Closing database...");
   db.close();
   console.log("Exiting...");
-  process.exit(0);
+  Deno.exit(0);
 };
 
-process.on("SIGINT", () => handleShutdown("SIGINT"));
-process.on("SIGTERM", () => handleShutdown("SIGTERM"));
+Deno.addSignalListener("SIGINT", () => {
+  handleShutdown("SIGINT");
+});
+// Deno.addSignalListener("SIGTERM", () => {
+//   handleShutdown("SIGTERM");
+// });

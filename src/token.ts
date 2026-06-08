@@ -1,6 +1,6 @@
 import type { Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
-import { randomBytes } from "node:crypto";
+import { encodeBase64Url } from "@std/encoding";
 import { db } from "./database.ts";
 import { TOKEN_COOKIE_NAME, TOKEN_LIFETIME_DAYS } from "./constants.ts";
 import { TokenSchema } from "./schemas.ts";
@@ -13,8 +13,11 @@ function getExpirationDay() {
   return Math.floor((Date.now() + TOKEN_LIFETIME) / 1000);
 }
 
-export async function insertToken(c: Context, userID: string) {
-  const token = TokenSchema.parse(randomBytes(32).toString("base64url"));
+export function insertToken(c: Context, userID: string) {
+  const buffer = new Uint8Array(32);
+  crypto.getRandomValues(buffer);
+  const token = TokenSchema.parse(encodeBase64Url(buffer));
+
   const expirationTimestamp = getExpirationDay();
 
   const stmt = db.prepare(
@@ -25,7 +28,7 @@ export async function insertToken(c: Context, userID: string) {
   setTokenCookie(c, token);
 }
 
-export async function updateToken(c: Context, token: string) {
+export function updateToken(c: Context, token: string) {
   const expiration = getExpirationDay();
 
   const stmt = db.prepare("UPDATE tokens SET expiration = ? WHERE token = ?");

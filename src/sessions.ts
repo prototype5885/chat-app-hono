@@ -1,4 +1,3 @@
-import { EventEmitter } from "node:events";
 import { LocalPubSub } from "./subscriptions.ts";
 import { db } from "./database.ts";
 
@@ -13,7 +12,7 @@ const pubsub = new LocalPubSub();
 const sessions = new Map<string, Session>();
 const onlineTracker = new Map<string, Set<string>>();
 
-export const eventBus = new EventEmitter();
+export const eventBus = new EventTarget();
 
 function getSession(sessionID: string) {
   const session = sessions.get(sessionID);
@@ -66,7 +65,8 @@ export function emit(room: string, msg: { event: string; data: any }) {
   const sessions = pubsub.getSessionsInRoom(room);
   if (sessions) {
     sessions.forEach((session) => {
-      eventBus.emit(session, msg);
+      const event = new CustomEvent(session, { detail: msg });
+      eventBus.dispatchEvent(event);
     });
   }
 }

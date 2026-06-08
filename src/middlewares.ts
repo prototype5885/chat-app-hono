@@ -29,13 +29,11 @@ export const authUser = createMiddleware<{
     return c.text("Token was not found in database", 401);
   }
 
-  let userID = z.ulid().parse(row["user_id"]);
-  let expiration = z.number().parse(row["expiration"]);
+  const userID = z.ulid().parse(row["user_id"]);
+  const expiration = z.number().parse(row["expiration"]);
 
   {
-    const row = db
-      .prepare("SELECT banned FROM users WHERE id = ?")
-      .get(userID) as any;
+    const row = db.prepare("SELECT banned FROM users WHERE id = ?").get(userID);
 
     if (!row) {
       throw `User ID ${userID} was not found in database during banned check`;
@@ -59,7 +57,7 @@ export const authUser = createMiddleware<{
 
   // renew if it's been at least 1 day since token was issued
   if (differenceInDays < TOKEN_LIFETIME_DAYS - 1) {
-    await updateToken(c, token);
+    updateToken(c, token);
   }
 
   c.set("userID", userID);

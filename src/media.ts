@@ -1,14 +1,12 @@
-import { createHash } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
-import { join } from "node:path";
-import { Buffer } from "node:buffer";
+import { join } from "@std/path";
+import { encodeHex } from "@std/encoding";
 import sharp from "sharp";
 import { PATH_AVATARS } from "./constants.ts";
 
 export async function saveAvatar(file: File) {
-  const fileBuffer = Buffer.from(await file.arrayBuffer());
+  const arrayBuffer = await file.arrayBuffer();
 
-  const imgBytes = await sharp(fileBuffer)
+  const imgBytes = await sharp(arrayBuffer)
     .resize(256, 256, {
       fit: "cover",
       position: "centre",
@@ -21,20 +19,23 @@ export async function saveAvatar(file: File) {
     })
     .toBuffer();
 
-  const fileHash = createHash("sha256")
-    .update(new Uint8Array(imgBytes))
-    .digest("hex");
+  const hashBuffer = await crypto.subtle.digest(
+    "SHA-256",
+    new Uint8Array(imgBytes),
+  );
+  const fileHash = encodeHex(hashBuffer);
+
   const fileName = `${fileHash}.webp`;
 
-  await mkdir(PATH_AVATARS, { recursive: true });
-  await writeFile(join(PATH_AVATARS, fileName), imgBytes);
+  await Deno.mkdir(PATH_AVATARS, { recursive: true });
+  await Deno.writeFile(join(PATH_AVATARS, fileName), imgBytes);
 
   return fileName;
 }
 
 export async function generateResizedAvatar(name: string, size: "80" | "96") {
   const targetPathDir = join(PATH_AVATARS, size); // example: /public/avatars/96
-  await mkdir(targetPathDir, { recursive: true });
+  await Deno.mkdir(targetPathDir, { recursive: true });
   const outputPath = join(targetPathDir, name);
 
   const inputPath = join(PATH_AVATARS, name);
