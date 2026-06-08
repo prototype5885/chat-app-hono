@@ -22,7 +22,7 @@ import {
   isChannelOwner,
   isServerOwner,
 } from "./middlewares.ts";
-import { generateResizedAvatar, saveAvatar } from "./media.ts";
+import { generateResizedAvatar, initMedia, saveAvatar } from "./media.ts";
 import { getAttachmentFolder, saveAttachment } from "./attachments.ts";
 import { deleteToken, expiredTokenDeleter, insertToken } from "./token.ts";
 import * as rl from "./ratelimiters.ts";
@@ -39,6 +39,7 @@ const envSchema = z.object({
 const env = envSchema.parse(Deno.env.toObject());
 
 // start server
+initMedia();
 initDatabase();
 expiredTokenDeleter();
 
@@ -673,8 +674,8 @@ app.post(
     const files = Array.isArray(value)
       ? value.filter((item): item is File => item instanceof File)
       : value instanceof File
-        ? [value]
-        : [];
+      ? [value]
+      : [];
 
     if (files.length > MAX_ATTACHMENT_COUNT) {
       return c.body(
