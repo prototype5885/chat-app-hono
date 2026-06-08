@@ -61,7 +61,7 @@ export function setChannel(sessionID: string, channelID: string) {
   sessions.set(sessionID, session);
 }
 
-export function emit(room: string, msg: { event: string; data: any }) {
+export function emit(room: string, msg: { event: string; data: object }) {
   const sessions = pubsub.getSessionsInRoom(room);
   if (sessions) {
     sessions.forEach((session) => {
@@ -76,7 +76,7 @@ export function emit(room: string, msg: { event: string; data: any }) {
 // to have it updated on their client
 export function emitToServersUserisOn(
   userID: string,
-  msg: { event: string; data: any },
+  msg: { event: string; data: object },
 ) {
   const stmt = db.prepare(`
     SELECT id FROM servers WHERE owner_id = :u_id
@@ -93,7 +93,7 @@ export function emitToServersUserisOn(
 // sends stuff like server name or picture changes so they are updated on left side
 export function emitToServerList(
   serverID: string,
-  msg: { event: string; data: any },
+  msg: { event: string; data: object },
 ) {
   const stmt = db.prepare(`
     SELECT owner_id AS user_id FROM servers WHERE id = :s_id

@@ -84,7 +84,7 @@ app.get("/api/v1/session", authUser, (c) => {
     await stream.writeSSE({ event: "session_id", data: sessionID });
 
     const handler = async (e: Event) => {
-      const customEvent = e as CustomEvent<{ event: string; data: any }>;
+      const customEvent = e as CustomEvent<{ event: string; data: object }>;
       const payload = customEvent.detail;
 
       await stream.writeSSE({
@@ -135,8 +135,15 @@ app.post(
         VALUES (?, ?, ?, ?)
       `);
       q.run(ulid(), username, username, hashedPassword);
-    } catch (e: any) {
-      if (e.code === "ERR_SQLITE_ERROR" && e.errcode === 2067) {
+    } catch (e: unknown) {
+      if (
+        e &&
+        typeof e === "object" &&
+        "code" in e &&
+        "errcode" in e &&
+        e.code === "ERR_SQLITE_ERROR" &&
+        e.errcode === 2067
+      ) {
         return c.text("User with same username already exists", 409);
       }
       throw e;
@@ -213,7 +220,7 @@ app.get("/api/v1/user", authUser, (c) => {
     FROM users
     WHERE id = ?
   `);
-  const row = q.get(userID) as any;
+  const row = q.get(userID);
 
   if (!row) {
     return c.text("User not found", 404);
@@ -363,7 +370,7 @@ app.get("/api/v1/server/:serverID", authUser, (c) => {
   const { userID } = c.var;
 
   const q = db.prepare("SELECT * FROM servers WHERE id = ? AND owner_id = ?");
-  const row = q.get(serverID, userID) as any | null;
+  const row = q.get(serverID, userID);
 
   if (!row) {
     return c.text(`You don't own any server with ID ${serverID}`, 403);
@@ -568,7 +575,7 @@ app.patch(
     }
 
     const q = db.prepare("SELECT * FROM channels WHERE id = ?");
-    const row = q.get(channelID) as any;
+    const row = q.get(channelID);
 
     const channel = s.ChannelSchema.parse(row);
 
@@ -606,7 +613,7 @@ app.delete("/api/v1/channel/:channelID", authUser, isChannelOwner, (c) => {
       DELETE FROM channels WHERE id = ?
       RETURNING server_id
     `);
-  const row = q.get(channelID) as any;
+  const row = q.get(channelID);
 
   if (!row) {
     throw `Row was ${typeof row} while user ID ${userID} was trying to delete channel ID ${channelID}`;
@@ -762,7 +769,7 @@ app.patch(
       RETURNING id, sender_id, channel_id, message, edited
     `);
 
-    const row = q.get(message, messageID, userID) as any | null;
+    const row = q.get(message, messageID, userID);
     if (!row) {
       return c.text(`Not authorised to edit message ID ${messageID}`, 403);
     }
@@ -891,8 +898,8 @@ app.post(
     if (value === "start") {
       const row = db
         .prepare("SELECT display_name FROM users WHERE id = ?")
-        .get(userID) as any;
-      const displayName = s.DisplayNameSchema.parse(row["display_name"]);
+        .get(userID);
+      const displayName = s.DisplayNameSchema.parse(row!["display_name"]);
 
       data = { action: "start", id: userID, display_name: displayName };
     } else {
