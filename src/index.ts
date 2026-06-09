@@ -213,7 +213,8 @@ app.get("/api/v1/user/logout", authUser, (c) => {
   const token = getCookie(c, TOKEN_COOKIE_NAME);
   if (token) {
     deleteTokenFromDatabase(token);
-    deleteCookie(c, TOKEN_COOKIE_NAME);
+    const setCookieHeader = delTokenCookieHeaders();
+    c.header("Set-Cookie", setCookieHeader);
     return c.body(null, 204);
   } else {
     return c.body(null, 400);
