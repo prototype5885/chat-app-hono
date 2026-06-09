@@ -3,7 +3,7 @@ import { encodeHex } from "@std/encoding/hex";
 import { delay } from "@std/async/delay";
 import { Hono } from "hono";
 import { serveStatic } from "hono/deno";
-import { getCookie } from "hono/cookie";
+import { deleteCookie, getCookie } from "hono/cookie";
 import { bodyLimit } from "hono/body-limit";
 import * as argon2 from "@felix/argon2";
 import { streamSSE } from "hono/streaming";
@@ -213,8 +213,7 @@ app.get("/api/v1/user/logout", authUser, (c) => {
   const token = getCookie(c, TOKEN_COOKIE_NAME);
   if (token) {
     deleteTokenFromDatabase(token);
-    const setCookieHeader = delTokenCookieHeaders();
-    c.header("Set-Cookie", setCookieHeader);
+    deleteCookie(c, TOKEN_COOKIE_NAME);
     return c.body(null, 204);
   } else {
     return c.body(null, 400);
@@ -225,6 +224,7 @@ app.get("/api/v1/user/logout", authUser, (c) => {
 app.delete("/api/v1/user/delete", authUser, (c) => {
   const { userID } = c.var;
   db.prepare("DELETE FROM users WHERE id = ?").run(userID);
+  deleteCookie(c, TOKEN_COOKIE_NAME);
   return c.body(null, 204);
 });
 
