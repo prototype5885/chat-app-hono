@@ -1,7 +1,8 @@
 {
   "tasks": {
     "dev": "deno run --watch --allow-net --allow-env --allow-read --allow-write --allow-ffi --allow-run ./src/index.ts",
-    "start": "deno run --allow-net --allow-env --allow-read --allow-write --allow-ffi --allow-run ./src/index.ts"
+    "start": "deno run --allow-net --allow-env --allow-read --allow-write --allow-ffi --allow-run ./src/index.ts",
+    "compile": "deno compile --allow-net --allow-env --allow-read --allow-write --allow-ffi --allow-run --output ./build/chat-app-deno ./src/index.ts"
   },
   "imports": {
     "@felix/argon2": "jsr:@felix/argon2@3.0.5",
