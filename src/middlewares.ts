@@ -19,10 +19,9 @@ export const authUser = createMiddleware<{
   const token = getCookie(c, TOKEN_COOKIE_NAME);
   if (!token) return c.text("No token", 401);
 
-  const tokenResult = TokenSchema.safeParse(token);
-  if (!tokenResult.success) {
+  if (token.length !== 43) {
     deleteCookie(c, TOKEN_COOKIE_NAME);
-    return c.text("Invalid token", 401);
+    return c.text("Invalid token length", 401);
   }
 
   const row = db
@@ -34,8 +33,8 @@ export const authUser = createMiddleware<{
     return c.text("Token was not found in database", 401);
   }
 
-  const userID = z.ulid().parse(row["user_id"]);
-  const expiration = z.number().parse(row["expiration"]);
+  const userID = row["user_id"]!.toString();
+  const expiration = Number.parseInt(row["expiration"]!.toString());
 
   {
     const row = db.prepare("SELECT banned FROM users WHERE id = ?").get(userID);
@@ -44,7 +43,7 @@ export const authUser = createMiddleware<{
       throw `User ID ${userID} was not found in database during banned check`;
     }
 
-    const banned = z.coerce.boolean().parse(row["banned"]);
+    const banned = row["banned"]!.toString() !== "0";
     if (banned) {
       deleteTokenFromDatabase(token);
       return c.text("User is banned", 401);
