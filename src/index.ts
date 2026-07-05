@@ -897,7 +897,7 @@ app.get(
 
     const messages = z.array(s.MessageResponseSchema).parse(rows);
 
-    // subscribe for events if has session id in header and not the first request
+    // subscribe for events if first request
     const sessionID = c.req.header("Session-Id");
     if (sessionID && !messageID) {
       sessions.setChannel(sessionID, channelID);
