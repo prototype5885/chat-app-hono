@@ -1,7 +1,8 @@
 import { DatabaseSync } from "node:sqlite";
+import { mkdirSync } from "node:fs";
 import * as s from "./schemas.ts";
 
-Deno.mkdirSync("database", { recursive: true });
+mkdirSync("database", { recursive: true });
 export const db = new DatabaseSync("database/database.db");
 
 export function initDatabase() {

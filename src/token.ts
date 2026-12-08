@@ -1,4 +1,4 @@
-import { encodeBase64Url } from "@std/encoding";
+import { randomBytes } from "node:crypto";
 import { db } from "./database.ts";
 import { TOKEN_COOKIE_NAME, TOKEN_LIFETIME_DAYS } from "./constants.ts";
 import { TokenSchema } from "./schemas.ts";
@@ -12,9 +12,8 @@ function getExpirationTimestamp(): number {
 }
 
 export function generateToken(): string {
-  const buffer = new Uint8Array(32);
-  crypto.getRandomValues(buffer);
-  return TokenSchema.parse(encodeBase64Url(buffer));
+  const token = TokenSchema.parse(randomBytes(32).toString("base64url"));
+  return token;
 }
 
 export function insertTokenInDatabase(userID: string, token: string) {
@@ -36,14 +35,12 @@ export function updateTokenExpInDatabase(token: string) {
 
 export function setTokenCookieHeaders(token: string) {
   const maxAgeSeconds = TOKEN_LIFETIME / 1000;
-  const setCookieHeader =
-    `${TOKEN_COOKIE_NAME}=${token}; Path=/; Max-Age=${maxAgeSeconds}; HttpOnly; SameSite=Lax`;
+  const setCookieHeader = `${TOKEN_COOKIE_NAME}=${token}; Path=/; Max-Age=${maxAgeSeconds}; HttpOnly; SameSite=Lax`;
   return setCookieHeader;
 }
 
 export function delTokenCookieHeaders() {
-  const setCookieHeader =
-    `${TOKEN_COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax`;
+  const setCookieHeader = `${TOKEN_COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax`;
   return setCookieHeader;
 }
 

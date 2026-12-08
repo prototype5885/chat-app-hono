@@ -1,11 +1,14 @@
-import { join } from "@std/path";
-import { encodeHex } from "@std/encoding/hex";
-import { delay } from "@std/async/delay";
+import { access, readFile, stat } from "node:fs/promises";
+import { join } from "node:path";
+import { randomBytes } from "node:crypto";
+import process from "node:process";
+import { setTimeout } from "timers/promises";
 import { Hono } from "hono";
-import { serveStatic } from "hono/deno";
+import { serve } from "@hono/node-server";
+import { serveStatic } from "@hono/node-server/serve-static";
 import { deleteCookie, getCookie } from "hono/cookie";
 import { bodyLimit } from "hono/body-limit";
-import * as argon2 from "@felix/argon2";
+import * as argon2 from "argon2";
 import { streamSSE } from "hono/streaming";
 import { poweredBy } from "hono/powered-by";
 import { timeout } from "hono/timeout";
@@ -18,7 +21,7 @@ import { zValidator } from "@hono/zod-validator";
 import * as s from "./schemas.ts";
 import * as sessions from "./sessions.ts";
 import { db, initDatabase } from "./database.ts";
-import { ulid } from "@std/ulid";
+import { ulid } from "ulid";
 import { z } from "zod";
 import {
   authUser,
@@ -27,7 +30,7 @@ import {
   isChannelOwner,
   isServerOwner,
 } from "./middlewares.ts";
-import { generateResizedAvatar, initMedia, saveAvatar } from "./media.ts";
+import { generateResizedAvatar, saveAvatar } from "./media.ts";
 import { getAttachmentFolder, saveAttachment } from "./attachments.ts";
 import {
   deleteTokenFromDatabase,
@@ -38,7 +41,7 @@ import {
   setTokenCookieHeaders,
 } from "./token.ts";
 import * as rl from "./ratelimiters.ts";
-import "@std/dotenv/load";
+import "dotenv/config";
 
 // env
 const envSchema = z.object({
@@ -48,10 +51,9 @@ const envSchema = z.object({
   PRINT_REQUESTS: z.stringbool().default(true),
 });
 
-const env = envSchema.parse(Deno.env.toObject());
+const env = envSchema.parse(process.env);
 
 // start server
-initMedia();
 initDatabase();
 expiredTokenDeleter();
 
@@ -88,10 +90,7 @@ app.get("/api/v1/test_auth", authUser, (c) => {
 
 app.get("/api/v1/session", authUser, (c) => {
   const { userID } = c.var;
-
-  const buffer = new Uint8Array(16);
-  crypto.getRandomValues(buffer);
-  const sessionID = encodeHex(buffer);
+  const sessionID = randomBytes(16).toString("hex");
 
   return streamSSE(c, async (stream) => {
     await stream.writeSSE({ event: "session_id", data: sessionID });
@@ -183,7 +182,8 @@ app.post(
       .prepare("SELECT id, password FROM users WHERE username = ?")
       .get(username);
     if (!row) {
-      await delay(Math.random() * 1800 + 200, { persistent: false });
+      // await delay(Math.random() * 1800 + 200, { persistent: false });
+      await setTimeout(Math.random() * 1800 + 200);
       return c.text("Bad login", 401);
     }
 
@@ -195,7 +195,7 @@ app.post(
 
     const isMatch = await argon2.verify(data.password, password);
     if (!isMatch) {
-      await delay(Math.random() * 1800 + 200, { persistent: false });
+      await setTimeout(Math.random() * 1800 + 200);
       return c.text("Bad login", 401);
     }
 
@@ -697,8 +697,8 @@ app.post(
     const files = Array.isArray(value)
       ? value.filter((item): item is File => item instanceof File)
       : value instanceof File
-      ? [value]
-      : [];
+        ? [value]
+        : [];
 
     if (files.length > MAX_ATTACHMENT_COUNT) {
       return c.body(
@@ -959,9 +959,11 @@ app.get(
 
     function rethrowIfUnknownError(error: unknown) {
       // rethrow if error was not file not found error
-      if (
-        !(error instanceof Error && "code" in error && error.code === "ENOENT")
-      ) {
+      if (!(
+        error instanceof Error &&
+        "code" in error &&
+        error.code === "ENOENT"
+      )) {
         throw error;
       }
     }
@@ -969,7 +971,7 @@ app.get(
     // return original avatar file
     if (!size) {
       try {
-        const data = await Deno.readFile(originalFilepath);
+        const data = await readFile(originalFilepath);
         return new Response(data, { headers: headers });
       } catch (e) {
         rethrowIfUnknownError(e);
@@ -980,7 +982,7 @@ app.get(
     // return resized avatar file
     const resizedFilePath = `${PATH_AVATARS}/${size}/${name}`;
     try {
-      const data = await Deno.readFile(resizedFilePath);
+      const data = await readFile(resizedFilePath);
       return new Response(data, { headers: headers });
     } catch (e) {
       rethrowIfUnknownError(e);
@@ -990,7 +992,9 @@ app.get(
     // and then the original of it wasn't found either,
     // no point continuing with generating resized variant
     try {
-      await Deno.stat(originalFilepath);
+      await access(originalFilepath);
+      // TODO maybe stat is better?
+      // await stat(originalFilepath);
     } catch (e) {
       rethrowIfUnknownError(e);
       return c.notFound();
@@ -1007,7 +1011,7 @@ app.get(
         try {
           // skip the generation for next user in queue if it
           // has been generated already by the previous user
-          await Deno.stat(resizedFilePath);
+          await access(resizedFilePath);
         } catch {
           await generateResizedAvatar(name, size);
         } finally {
@@ -1020,7 +1024,7 @@ app.get(
 
     await resizePromise;
 
-    const data = await Deno.readFile(resizedFilePath);
+    const data = await readFile(resizedFilePath);
     return new Response(data, { headers });
   },
 );
@@ -1059,13 +1063,11 @@ app.get(
 
 console.log(`Hosting server on http://${env.ADDRESS}:${env.PORT}`);
 
-Deno.serve(
-  {
-    hostname: env.ADDRESS,
-    port: env.PORT,
-  },
-  app.fetch,
-);
+serve({
+  hostname: env.ADDRESS,
+  port: env.PORT,
+  fetch: app.fetch,
+});
 
 // handling shutdown
 const handleShutdown = (signal: string) => {
@@ -1073,12 +1075,8 @@ const handleShutdown = (signal: string) => {
   console.log("Closing database...");
   db.close();
   console.log("Exiting...");
-  Deno.exit(0);
+  process.exit(0);
 };
 
-Deno.addSignalListener("SIGINT", () => {
-  handleShutdown("SIGINT");
-});
-// Deno.addSignalListener("SIGTERM", () => {
-//   handleShutdown("SIGTERM");
-// });
+process.on("SIGINT", () => handleShutdown("SIGINT"));
+// process.on("SIGTERM", () => handleShutdown("SIGTERM"));
